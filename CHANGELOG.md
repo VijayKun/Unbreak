@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 5.5 — unreleased development
+
+- Reuse verified file hashes between watch checks, with periodic full reconciliation and conservative fallback on missed events.
+- Move inventory walks into a cancellable worker and check for concurrent edits before publishing reports.
+- Extend watch benchmarks to include repeated startup, edit latency, CPU, peak memory, reconciliation and shutdown.
+
 ## Phase 5 — unreleased development
 
 - Added foreground watch with pinned baselines, coalescing, debounce and cooldown controls.

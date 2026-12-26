@@ -39,3 +39,9 @@ Watch defaults to file observation. **Trusted source code, tests, package lifecy
 Execution guards compare metadata for the selected snapshot, Unbreak configuration, Git configuration, package manifests and locks, common tool configuration, root environment files and recognizable literal script entry points. Sensitive environment and package-manager file contents stay excluded. A detected change revokes execution until a reviewed restart.
 
 This cannot prevent races, resolve every shell expansion, track external configuration or validate installed dependencies. An active script may act before cancellation. Process-tree shutdown is best effort, especially with detached descendants. Never authorize repeated execution while untrusted parties can edit the project.
+
+## Watch cache boundaries
+
+A watch session never persists cached file hashes outside normal snapshots and reports. It repeats Git selection and sensitive-name exclusions on every scan. The worker inherits the local trust boundary and does not execute project checks. Cache inconsistencies trigger a new full walk. Interrupted scans cannot publish a partially filled inventory.
+
+Metadata and events cannot provide an atomic snapshot or guarantee immediate detection on every filesystem. A missed edit that also preserves all identity fields can remain invisible until full reconciliation. A writer can change files again after verification. Use a fresh standalone `unbreak check` before important decisions, and never treat watch mode as protection from hostile local code.

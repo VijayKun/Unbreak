@@ -20,3 +20,7 @@ Dashboard work is deferred. Larger-project performance, browser calibration and 
 ## Phase 5 development
 
 Foreground monitoring adds pinned snapshots, serialized checks, execution pauses and reuse of local corrective prompts. Verify the hosted matrix before bumping the version. Follow up on large-tree scan cost, network filesystems and the [independent trial](docs/independent-trial.md).
+
+## Phase 5.5
+
+Incremental watch inventory and cancellable scans are implemented on the development branch. Next measure sustained use on additional filesystems and reduce full-scan CPU and memory before larger rollouts. The independent trial and hosted verification remain release checks.

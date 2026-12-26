@@ -19,7 +19,13 @@ import picomatch from "picomatch";
 // Windows subprocess lookup can otherwise prefer executables inside the scanned project.
 function executable(name: string) {
 	if (process.platform !== "win32") return name;
-	for (const entry of (process.env.PATH ?? "").split(delimiter)) {
+	for (const entry of (
+		process.env.PATH ??
+		Object.entries(process.env).find(
+			([key]) => key.toUpperCase() === "PATH",
+		)?.[1] ??
+		""
+	).split(delimiter)) {
 		const folder = entry.replace(/^"|"$/g, "");
 		if (
 			!isAbsolute(folder) ||
@@ -150,7 +156,20 @@ function gitMetadata() {
 		current = parent;
 	}
 }
-function hashFile(path: string, buffer: Buffer) {
+export function identity(s: import("node:fs").BigIntStats) {
+	if (!s.isFile()) throw Error("Expected regular file");
+	return [
+		s.dev,
+		s.ino,
+		s.mode,
+		s.nlink,
+		s.size,
+		s.birthtimeNs,
+		s.ctimeNs,
+		s.mtimeNs,
+	].join("/");
+}
+export function hashFile(path: string, buffer: Buffer, expected?: string) {
 	const fd = openSync(
 		path,
 		constants.O_RDONLY |
@@ -158,27 +177,30 @@ function hashFile(path: string, buffer: Buffer) {
 			(constants.O_NONBLOCK ?? 0),
 	);
 	try {
-		const before = fstatSync(fd);
-		if (!before.isFile()) throw Error("Expected regular file");
+		const before = fstatSync(fd, { bigint: true });
+		if (!before.isFile() || before.size > BigInt(Number.MAX_SAFE_INTEGER))
+			throw Error("Expected regular file");
+		if (expected && identity(before) !== expected) throw Error("Replaced file");
+		const size = Number(before.size);
 		const hash = createHash("sha256");
 		let total = 0;
-		while (total < before.size) {
+		while (total < size) {
 			const n = readSync(
 				fd,
 				buffer,
 				0,
-				Math.min(buffer.length, before.size - total),
+				Math.min(buffer.length, size - total),
 				null,
 			);
 			if (!n) break;
 			hash.update(buffer.subarray(0, n));
 			total += n;
 		}
-		const after = fstatSync(fd);
+		const after = fstatSync(fd, { bigint: true });
 		if (
-			total !== before.size ||
-			after.size !== before.size ||
-			before.mtimeMs !== after.mtimeMs
+			total !== size ||
+			identity(before) !== identity(after) ||
+			(expected && identity(lstatSync(path, { bigint: true })) !== expected)
 		)
 			throw Error("File changed during snapshot. Retry when writes finish.");
 		return hash.digest("hex");
@@ -186,7 +208,11 @@ function hashFile(path: string, buffer: Buffer) {
 		closeSync(fd);
 	}
 }
-export function files(visit?: (dir: string) => void) {
+export function files(
+	visit?: (dir: string) => void,
+	read = hashFile,
+	scope?: (listing: string | null) => void,
+) {
 	const buffer = Buffer.allocUnsafe(128 * 1024);
 	const entries: [string, string][] = [];
 	const tracked = git("rev-parse", "--is-inside-work-tree")?.trim() === "true";
@@ -206,6 +232,7 @@ export function files(visit?: (dir: string) => void) {
 			"Git unavailable or outside working tree; cannot safely apply ignore rules",
 		);
 	if (tracked && listing === null) throw Error("Cannot enumerate Git files");
+	scope?.(listing);
 	const allowed = listing === null ? null : new Set(listing.split("\0"));
 	const dirs = new Set<string>();
 	for (const file of allowed ?? []) {
@@ -224,7 +251,7 @@ export function files(visit?: (dir: string) => void) {
 			const path = dir + e.name;
 			if (e.isDirectory() && (!allowed || dirs.has(path))) walk(`${path}/`);
 			else if (e.isFile() && (!allowed || allowed.has(path)))
-				entries.push([path, hashFile(path, buffer)]);
+				entries.push([path, read(path, buffer)]);
 		}
 	}
 	walk("");

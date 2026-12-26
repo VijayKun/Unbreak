@@ -46,6 +46,14 @@ prompt.ts projects bounded facts from a completed check. The CLI checks the repo
 
 ## Foreground monitoring
 
-src/watch.ts subscribes to directories visited by the Git-aware walk and monitors the data directory for baseline and configuration changes. Native events request a debounced scan. A digest of eligible bytes, configuration stamp and pause state suppresses redundant runs. A 15-second reconciliation catches missed events and files in previously empty directories. Hashing scales with total eligible bytes. Synchronous scans can delay signals.
+src/watch.ts subscribes to directories visited by the Git-aware walk and monitors the data directory for baseline and configuration changes. Native events request a debounced scan. A digest of eligible bytes, configuration stamp and pause state suppresses redundant runs. A dedicated inventory worker performs the walk, Git enumeration, metadata validation and bounded-buffer hashing. The main thread validates the pinned baseline, routes cancellation and publishes completed reports.
 
 One loop awaits the shared comparison pipeline. Events set a pending flag. A changed inventory at completion discards the result and queues a fresh verification. Only settled comparisons reach the atomic report writer. In-memory group IDs track new and recurring failures. Trust metadata is checked every 500 ms and before script launches. Abort signals reuse timeout tree termination and close active browsers.
+
+### Incremental inventory
+
+One worker per session owns a map of project-relative names, SHA-256 digests and file identity stamps. Each scan builds a fresh map using the same allow-list, exclusions, traversal and digest function as snapshots. A hit requires no dirty event, a matching stamp (device, inode, mode, link count, byte length, birth time, change time and modification time), a usable inode and change time, and one hard link. Replacements and dirty entries are read again. Before and after hashing, open-handle metadata must agree. The watch reader also checks the named file identity. Failed scans drop the cache.
+
+The initial scan, periodic reconciliations, changed Git path sets, ignore events, ambiguous events, loss of native monitoring and unexpected metadata changes force full reads. In the last case a partially reused walk restarts without hits. Each completed full pass schedules the next one 15 seconds later. Verification and cooldown may defer it. A degraded native watcher forces full reads until restart.
+
+Events increment a generation and collect dirty names, bounded at 8,192 before switching to full mode. A verification is discarded if observed inputs changed during execution, another event arrives during the final scan, or the post-check inventory or config stamp differs. Reports and snapshots do not contain the cache. The ordinary check and prompt freshness check continue to hash independently.

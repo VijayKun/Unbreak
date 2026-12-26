@@ -12,6 +12,7 @@ import {
 	existsSync,
 	mkdirSync,
 } from "node:fs";
+import { pathToFileURL } from "node:url";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { setTimeout as wait } from "node:timers/promises";
@@ -55,7 +56,18 @@ function start(...args: string[]) {
 	out = "";
 	child = spawn(
 		process.execPath,
-		[bin, "watch", "--debounce", "120", "--cooldown", "100", ...args],
+		[
+			...(existsSync(path(".unbreak/preload.cjs"))
+				? ["--require", "./.unbreak/preload.cjs"]
+				: []),
+			bin,
+			"watch",
+			"--debounce",
+			"120",
+			"--cooldown",
+			"100",
+			...args,
+		],
 		{ cwd },
 	);
 	for (const s of [child.stdout, child.stderr])
@@ -201,3 +213,74 @@ it("bounds self-triggering scripts and falls back to observation", async () => {
 	expect(read("generated.txt")).toBe("xxx");
 	expect(result().summary.unverified).toBeGreaterThan(0);
 }, 90000);
+it("reconciles missed edits, ignores secrets, and replaces inventory after Git and directory changes", () => {
+	fixture();
+	const script = `
+ import {Inventory} from "${pathToFileURL(resolve("dist/inventory.js")).href}";
+ import assert from "node:assert/strict";
+ import * as fs from "node:fs";
+ import {execFileSync} from "node:child_process";
+ const cache=new Inventory();
+ const scan=(dirty=[],full=false)=>cache.scan({dirty,full});
+ fs.mkdirSync("folder");fs.writeFileSync("folder/code","old");
+ fs.writeFileSync(".env","synthetic");fs.writeFileSync("ignored","ignored");
+ const a=scan();
+ assert.equal(a.full,true);
+ assert.equal(a.inventory[".env"],undefined);
+ assert.equal(a.inventory.ignored,undefined);
+ assert.equal(scan().hashed,0);
+ assert.equal(scan(["app.js"]).hashed,1);
+ fs.utimesSync("app.js",10000,10000);
+ const b=scan(["app.js"]);
+ fs.writeFileSync("app.js","b");fs.utimesSync("app.js",10000,10000);
+ const c=scan();
+ assert.equal(c.full,true);assert.notEqual(c.inventory["app.js"],b.inventory["app.js"]);
+ fs.writeFileSync("tmp","c");fs.renameSync("tmp","app.js");
+ assert.notEqual(scan(["app.js"]).inventory["app.js"],c.inventory["app.js"]);
+ fs.writeFileSync(".gitignore",".unbreak/\\nfolder/\\n");
+ const d=scan([".gitignore"]);assert.equal(d.full,true);
+ assert.ok(d.inventory.ignored);assert.equal(d.inventory["folder/code"],undefined);
+ execFileSync("git",["add","-f","folder/code"]);
+ const e=scan();assert.ok(e.full);assert.ok(e.inventory["folder/code"]);
+ fs.rmSync("folder",{recursive:true});const f=scan();assert.ok(f.full);assert.equal(f.inventory["folder/code"],undefined);
+ assert.equal(scan([],true).hashed,Object.keys(f.inventory).length);
+ const native=fs.lstatSync;
+ const {syncBuiltinESMExports}=await import("node:module");
+ fs.default.lstatSync=(name,...args)=>{if(name==="app.js")throw Error("incomplete");return native(name,...args)};
+ syncBuiltinESMExports();
+ assert.throws(()=>scan(),/incomplete/);
+ fs.default.lstatSync=native;syncBuiltinESMExports();
+ assert.ok(scan().full);
+ `;
+	const p = spawnSync(process.execPath, ["--input-type=module", "-e", script], {
+		cwd,
+		encoding: "utf8",
+		timeout: 40000,
+	});
+	expect(p.status, p.stderr).toBe(0);
+}, 60000);
+it("recovers when the watcher is unavailable and no edit event arrives", async () => {
+	fixture();
+	put(
+		".unbreak/preload.cjs",
+		'require("node:fs").watch=()=>{throw Error("synthetic")};require("node:module").syncBuiltinESMExports()',
+	);
+	start();
+	await until(() => count() === 1);
+	expect(out).toContain("Native watch unavailable");
+	put("app.js", "b");
+	await until(() => count() === 2);
+	expect(result().summary.verified).toBe(1);
+	expect(out.split("Full reconciliation").length).toBeGreaterThan(2);
+}, 65000);
+it("cancels a large startup scan without publishing partial results", async () => {
+	fixture();
+	const old = read(".unbreak/report.json");
+	mkdirSync(path("large"));
+	for (let i = 0; i < 800; i++) put(`large/${i}`, "data".repeat(4096));
+	start("--trust");
+	await until(() => out.includes("Monitoring baseline"));
+	await stop();
+	expect(read(".unbreak/report.json")).toBe(old);
+	expect(read(".unbreak/calls")).toBe("x");
+}, 60000);

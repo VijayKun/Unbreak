@@ -74,7 +74,7 @@ unbreak watch --trust --debounce 300 --cooldown 1000
 
 The default compares files and flags omitted checks as incomplete. Trusted scripts execute with your permissions, including changed source and tests. Stop with Ctrl+C or q followed by Enter. Use `unbreak report` or `unbreak prompt` from another terminal after a check finishes.
 
-The startup baseline stays pinned. Review [watch options](docs/configuration.md#watch-mode) and the [security policy](SECURITY.md) before enabling repeated execution.
+Watch reuses hashes in memory between full scans. See [performance and limits](docs/watch-validation.md). The startup baseline stays pinned. Review [watch options](docs/configuration.md#watch-mode) and the [security policy](SECURITY.md) before enabling repeated execution.
 
 ## Browser and visual checks
 

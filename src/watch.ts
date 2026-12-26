@@ -1,7 +1,9 @@
 import { watch, readdirSync, lstatSync, type FSWatcher } from "node:fs";
 import { guardedJSON } from "./tests/collect.js";
-import { files, skip } from "./project.js";
+import { skip } from "./project.js";
 import { digest } from "./tests/schema.js";
+import { Worker } from "node:worker_threads";
+import type { Request, Response } from "./inventory.js";
 import type { Report } from "./report.js";
 
 export type Session = {
@@ -58,6 +60,27 @@ export async function monitor(
 ) {
 	const protectedIds = new Set<string>();
 	const entries = opts.trust ? entryPoints() : [];
+	const worker = new Worker(new URL("./inventory.js", import.meta.url), {
+		execArgv: [],
+	});
+	let pending: ((r: Response | null) => void) | undefined;
+	worker.on("message", (r) => pending?.(r));
+	worker.on("error", () => {
+		console.error("Inventory worker failed. Restart watch.");
+		stop();
+		process.exitCode = 2;
+	});
+	worker.on("exit", () => {
+		pending?.(null);
+		if (!stopped) {
+			stop();
+			process.exitCode = 2;
+		}
+	});
+	let generation = 0,
+		force = true,
+		deadline = Infinity;
+	const changed = new Set<string>();
 	const handles = new Map<string, FSWatcher>();
 	let first = Date.now();
 	let active: AbortController | undefined,
@@ -71,7 +94,9 @@ export async function monitor(
 		chain = 0;
 	let wake: () => void = () => {};
 	const stop = () => {
+		if (stopped) return;
 		stopped = true;
+		void worker.terminate();
 		active?.abort();
 		wake();
 	};
@@ -94,7 +119,16 @@ export async function monitor(
 		wake();
 	};
 	let fallback = false;
+	function invalidate(path?: string) {
+		generation++;
+		if (!path || path.endsWith(".gitignore") || changed.size >= 8192)
+			force = true;
+		else changed.add(path);
+		event();
+	}
 	function lost(dir: string) {
+		force = true;
+		if (!fallback) invalidate();
 		handles.get(dir)?.close();
 		handles.delete(dir);
 		if (!fallback)
@@ -108,19 +142,30 @@ export async function monitor(
 		try {
 			const h = watch(dir, (_kind, name) => {
 				if (!name) {
-					event();
+					invalidate();
 					return;
 				}
 				if (dir === ".unbreak") {
-					if (name === "config.json" || name === `${baseline}.json`) event();
+					if (name === "config.json" || name === `${baseline}.json`)
+						invalidate();
 					return;
 				}
 				if (_kind === "rename") {
 					const key = `${(dir === "." ? "" : dir) + name}/`;
+					if (handles.has(key)) force = true;
 					handles.get(key)?.close();
 					handles.delete(key);
 				}
-				if (!skip.test(name) || control.test(name)) event();
+				if (!skip.test(name) || control.test(name)) {
+					const path = (dir === "." ? "" : dir) + name;
+					if (
+						handles.has(`${path}/`) ||
+						name.includes("/") ||
+						name.includes("\\")
+					)
+						invalidate();
+					else invalidate(path);
+				}
 			});
 			handles.set(dir, h);
 			h.on("error", () => lost(dir));
@@ -128,20 +173,46 @@ export async function monitor(
 			lost(dir);
 		}
 	}
-	function scan() {
+	async function scan() {
 		validate();
-		const dirs = new Set<string>([".unbreak"]);
-		const inventory = files((dir) => dirs.add(dir));
+		const request: Request = {
+			full: force || fallback || Date.now() >= deadline,
+			dirty: [...changed],
+		};
+		changed.clear();
+		force = false;
+		const result = await new Promise<Response | null>((resolve) => {
+			pending = resolve;
+			worker.postMessage(request);
+		});
+		pending = undefined;
+		if (!result || stopped) {
+			force = true;
+			throw Error("Incomplete scan");
+		}
+		validate();
+		const dirs = new Set([".unbreak", ...result.dirs]);
 		for (const [dir, h] of handles)
 			if (!dirs.has(dir)) {
 				h.close();
 				handles.delete(dir);
 			}
 		for (const dir of dirs) attach(dir);
-		return inventory;
+		if (result.full) {
+			deadline = Date.now() + 15000;
+			console.log(
+				"Full reconciliation",
+				result.ms,
+				"ms",
+				result.hashed,
+				"files",
+			);
+		}
+		return result.inventory;
 	}
 	// Include ignored root configuration without reading sensitive file contents.
-	function trustState() {
+	let nested: string[] = [];
+	function trustState(includeNested = true) {
 		if (!lstatSync(".unbreak").isDirectory())
 			throw Error("Unsafe data directory");
 		const paths = [
@@ -153,12 +224,18 @@ export async function monitor(
 				: ".git",
 		];
 		for (const e of readdirSync(".")) if (control.test(e)) paths.push(e);
-		for (const p of Object.keys(latest))
-			if (p.includes("/") && control.test(p.split("/").at(-1) ?? ""))
-				paths.push(p);
+		if (includeNested) for (const p of nested) paths.push(p);
 		return digest(paths.sort().map((p) => [p, stamp(p)]));
 	}
 	let latest: Record<string, string> = {};
+	// Trust polling should scale with control paths, not every source file.
+	function accept(inventory: Record<string, string>) {
+		latest = inventory;
+		if (allowed && !paused)
+			nested = Object.keys(latest).filter(
+				(p) => p.includes("/") && control.test(p.slice(p.lastIndexOf("/") + 1)),
+			);
+	}
 	const allowed = !!(opts.trust || opts.browser);
 	let reviewed = "";
 	const guard = () => {
@@ -170,10 +247,10 @@ export async function monitor(
 		}
 	};
 	const tick = setInterval(() => {
-		if (!dirty) event();
-	}, 15000);
+		if (!dirty && !active && !pending && Date.now() >= deadline) event();
+	}, 500);
 	const poll = setInterval(() => {
-		if (allowed && !paused)
+		if (allowed && reviewed && !paused)
 			try {
 				guard();
 			} catch {
@@ -195,8 +272,14 @@ export async function monitor(
 		"• Ctrl+C or q then Enter to stop",
 	);
 	try {
-		latest = scan();
+		attach(".");
+		attach(".unbreak");
 		if (allowed) reviewed = trustState();
+		accept(await scan());
+		if (allowed && !paused) {
+			if (trustState(false) !== reviewed) pause();
+			else reviewed = trustState();
+		}
 		while (!stopped) {
 			const delay = Math.max(next, due) - Date.now();
 			if (!dirty || delay > 0) {
@@ -211,8 +294,16 @@ export async function monitor(
 			}
 			dirty = false;
 			try {
-				latest = scan();
+				const before = generation;
+				accept(await scan());
 				guard();
+				if (
+					before !== generation &&
+					(force || [...changed].some((path) => Object.hasOwn(latest, path)))
+				) {
+					event();
+					continue;
+				}
 				const key = digest([latest, stamp(".unbreak/config.json"), paused]);
 				if (key === last) continue;
 				const job = new AbortController();
@@ -231,10 +322,15 @@ export async function monitor(
 				});
 				guard();
 				job.signal.throwIfAborted();
-				const after = scan();
+				const post = generation;
+				const changedDuringCheck =
+					before !== post &&
+					(force || [...changed].some((path) => Object.hasOwn(latest, path)));
+				const after = await scan();
 				guard();
 				if (
-					digest(after) !== digest(latest) ||
+					changedDuringCheck ||
+					post !== generation ||
 					key !== digest([after, stamp(".unbreak/config.json"), paused])
 				) {
 					console.log("Changes during verification. Queued latest state.");
@@ -312,13 +408,22 @@ export async function monitor(
 						event();
 					}
 					last = "";
+					force = true;
+					if (!dirty) {
+						event();
+						due = Date.now() + 1500;
+					}
 				}
 			} finally {
 				if (active) next = Date.now() + opts.cooldown;
 				active = undefined;
 			}
 		}
+	} catch (e) {
+		if (!stopped) throw e;
 	} finally {
+		stop();
+		await worker.terminate();
 		clearInterval(tick);
 		clearInterval(poll);
 		for (const h of handles.values()) h.close();

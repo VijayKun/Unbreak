@@ -236,3 +236,9 @@ Both intervals accept whole milliseconds from 0 to 60000. Watch uses the existin
 File counts compare to the pinned baseline. Active, new, previously reported and resolved counts track verified finding groups in this session. The first comparison treats all active groups as new. A changed finding identity can close one group and open another. Incomplete checks do not establish recovery for previous script or browser failures. The resolved test count compares to the baseline. After completion use `unbreak report --json` or `unbreak prompt` in another terminal. Avoid concurrent report writers.
 
 Stop with Ctrl+C or q followed by Enter. After a pause, review changes and start a fresh session. Exclude generated output through Git. Three successive runs with mid-check changes pause execution, even when external edits caused them. Server-only changes require a relevant local edit or manual verification.
+
+### Incremental and full verification
+
+Watch starts with an empty, in-memory cache. It checks the Git inventory and metadata of eligible files on every walk. Dirty or replaced files get new content hashes even when length and modification time are unchanged. A full reconciliation reads every eligible file again. The monitor prints its duration, and runs another full pass after approximately 15 seconds plus any active work, debounce and cooldown. A full pass with no new state does not rerun scripts or rewrite reports.
+
+Unexpected changes or unavailable notifications cause full scans. In degraded mode restart watch after repairing watcher limits. Inventory errors prevent publication. If a check is superseded, wait for the next completed report. A large reconciliation may delay a pending edit. For an independent full comparison use `unbreak check --baseline <id>` with the same reviewed verification permissions after stopping the watcher.
