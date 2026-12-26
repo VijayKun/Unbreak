@@ -24,7 +24,7 @@ export function decode(bytes: Buffer) {
 }
 export function difference(before: Buffer, after: Buffer, sensitivity = 0.1) {
 	const a = decode(before),
-		b = decode(after);
+		b = before.equals(after) ? a : decode(after);
 	const width = Math.max(a.width, b.width),
 		height = Math.max(a.height, b.height);
 	bounds(width, height);

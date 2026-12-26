@@ -22,3 +22,5 @@ credentials*.json
 Thumbs.db
 .vscode/
 .idea/
+validation/run-*/
+validation/example.html

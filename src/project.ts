@@ -1,12 +1,48 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
+import { delimiter, resolve, isAbsolute, dirname } from "node:path";
+import {
+	closeSync,
+	openSync,
+	readSync,
+	constants,
+	fstatSync,
+	existsSync,
+	lstatSync,
+	readdirSync,
+	readFileSync,
+} from "node:fs";
 import spawn from "cross-spawn";
 import picomatch from "picomatch";
 
+// Windows subprocess lookup can otherwise prefer executables inside the scanned project.
+function executable(name: string) {
+	if (process.platform !== "win32") return name;
+	for (const entry of (process.env.PATH ?? "").split(delimiter)) {
+		const folder = entry.replace(/^"|"$/g, "");
+		if (
+			!isAbsolute(folder) ||
+			resolve(folder).toLowerCase() === process.cwd().toLowerCase()
+		)
+			continue;
+		for (const suffix of [".exe", ".cmd"]) {
+			const p = resolve(folder, name + suffix);
+			if (existsSync(p)) return p;
+		}
+	}
+	return undefined;
+}
+function resolveSystem(name: string) {
+	return (
+		executable(name) ??
+		resolve(process.env.SystemRoot ?? "C:/Windows", "System32", `${name}.exe`)
+	);
+}
 export function git(...args: string[]) {
+	const bin = executable("git");
+	if (!bin) return null;
 	const r = spawnSync(
-		"git",
+		bin,
 		["--no-optional-locks", "-c", "core.fsmonitor=false", ...args],
 		{
 			encoding: "utf8",
@@ -79,6 +115,8 @@ export function validate(c: Config) {
 		!managers.includes(c.manager) ||
 		!Array.isArray(c.checks) ||
 		!c.checks.every((s) => typeof s === "string" && /^[\w][\w:.-]*$/.test(s)) ||
+		c.checks.length > 64 ||
+		new Set(c.checks).size !== c.checks.length ||
 		!Array.isArray(c.protected) ||
 		!Number.isInteger(c.timeoutMs) ||
 		c.timeoutMs < 1 ||
@@ -96,7 +134,57 @@ export function validate(c: Config) {
 }
 const skip =
 	/^(?:\.git|\.unbreak|node_modules|dist|build|out|coverage|target|vendor|\.next|\.nuxt|\.cache|\.turbo|\.venv|__pycache__|\.ssh|\.aws|\.gnupg|\.npmrc|\.yarnrc.*|\.netrc|\.pypirc|\.gitconfig|\.docker|\.kube|\.env.*|.*\.env\..*|\.yarn|\.pnpm-store|\.git-credentials|auth\.json|\.htpasswd|\.config|\.npm|\.azure|\.gcloud|\.envrc|\.tokens?|id_(?:rsa|dsa|ed25519|ecdsa).*|.*(?:secret|credential|password|token[s]?\.(?:json|txt|yaml|yml)|private[-_]?key).*|.*\.(?:pem|key|crt|p12|pfx|ppk|der|kdbx|jks|env|log|keystore))$/i;
+function gitMetadata() {
+	let current = process.cwd();
+	while (true) {
+		if (
+			existsSync(resolve(current, ".git")) ||
+			existsSync(resolve(current, ".gitignore"))
+		)
+			return true;
+		const parent = dirname(current);
+		if (parent === current) return false;
+		current = parent;
+	}
+}
+function hashFile(path: string, buffer: Buffer) {
+	const fd = openSync(
+		path,
+		constants.O_RDONLY |
+			(constants.O_NOFOLLOW ?? 0) |
+			(constants.O_NONBLOCK ?? 0),
+	);
+	try {
+		const before = fstatSync(fd);
+		if (!before.isFile()) throw Error("Expected regular file");
+		const hash = createHash("sha256");
+		let total = 0;
+		while (total < before.size) {
+			const n = readSync(
+				fd,
+				buffer,
+				0,
+				Math.min(buffer.length, before.size - total),
+				null,
+			);
+			if (!n) break;
+			hash.update(buffer.subarray(0, n));
+			total += n;
+		}
+		const after = fstatSync(fd);
+		if (
+			total !== before.size ||
+			after.size !== before.size ||
+			before.mtimeMs !== after.mtimeMs
+		)
+			throw Error("File changed during snapshot. Retry when writes finish.");
+		return hash.digest("hex");
+	} finally {
+		closeSync(fd);
+	}
+}
 export function files() {
+	const buffer = Buffer.allocUnsafe(128 * 1024);
 	const entries: [string, string][] = [];
 	const tracked = git("rev-parse", "--is-inside-work-tree")?.trim() === "true";
 	const listing = tracked
@@ -110,7 +198,7 @@ export function files() {
 				".",
 			)
 		: null;
-	if (!tracked && (existsSync(".git") || existsSync(".gitignore")))
+	if (!tracked && gitMetadata())
 		throw Error(
 			"Git unavailable or outside working tree; cannot safely apply ignore rules",
 		);
@@ -126,14 +214,13 @@ export function files() {
 	}
 	function walk(dir: string) {
 		for (const e of readdirSync(dir || ".", { withFileTypes: true })) {
+			if (!tracked && (e.name === ".git" || e.name === ".gitignore"))
+				throw Error("Git unavailable for nested project");
 			if (skip.test(e.name) || e.isSymbolicLink()) continue;
 			const path = dir + e.name;
 			if (e.isDirectory() && (!allowed || dirs.has(path))) walk(`${path}/`);
 			else if (e.isFile() && (!allowed || allowed.has(path)))
-				entries.push([
-					path,
-					createHash("sha256").update(readFileSync(path)).digest("hex"),
-				]);
+				entries.push([path, hashFile(path, buffer)]);
 		}
 	}
 	walk("");
@@ -172,7 +259,12 @@ export async function run(c: Config, script: string): Promise<Result> {
 		return { script, code: null, state: "missing" };
 	return new Promise((resolve) => {
 		const win = process.platform === "win32";
-		const child = spawn(c.manager, ["run", script], {
+		const bin = executable(c.manager);
+		if (!bin) {
+			resolve({ script, state: "error", code: null });
+			return;
+		}
+		const child = spawn(bin, ["run", script], {
 			stdio: "ignore",
 			windowsHide: true,
 			detached: !win,
@@ -183,7 +275,7 @@ export async function run(c: Config, script: string): Promise<Result> {
 			if (child.pid) {
 				if (win) {
 					const killed = spawnSync(
-						"taskkill",
+						resolveSystem("taskkill"),
 						["/pid", String(child.pid), "/T", "/F"],
 						{
 							windowsHide: true,
@@ -192,7 +284,7 @@ export async function run(c: Config, script: string): Promise<Result> {
 					);
 					if (killed.status !== 0) {
 						const fallback = spawnSync(
-							"pwsh",
+							resolveSystem("pwsh"),
 							[
 								"-NoProfile",
 								"-NonInteractive",

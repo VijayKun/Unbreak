@@ -234,16 +234,18 @@ export async function capture(
 	visit: Visit = {},
 ) {
 	authorize(site, remote);
+	if (site.interactions?.length && !visit.interact)
+		throw Error("Review configured interactions and pass --interact");
 	const req = runtime();
-	if (!req) throw Error("Run unbreak browser install");
+	if (!req)
+		throw Error(
+			"Playwright is optional. Run unbreak browser install once before browser verification.",
+		);
 	const { chromium } = req("playwright") as typeof import("playwright");
 	const browser = await chromium.launch({ timeout: 20000 }).catch(() => {
 		throw Error("Chromium unavailable. Run unbreak browser install");
 	});
-	if (site.interactions?.length && !visit.interact) {
-		await browser.close();
-		throw Error("Review configured interactions and pass --interact");
-	}
+
 	const timeout = site.timeoutMs ?? 8000;
 	const out: Capture = {
 		scope: fingerprint(JSON.stringify(site)),
@@ -361,18 +363,22 @@ export async function capture(
 					const response = await limited(() =>
 						handler.fetch({ maxRedirects: 0, timeout }),
 					);
-					if (
-						response.status() >= 300 &&
-						response.status() < 400 &&
-						response.status() !== 304
-					) {
-						if (main) {
-							redirect = true;
-							record.status = response.status();
+					try {
+						if (
+							response.status() >= 300 &&
+							response.status() < 400 &&
+							response.status() !== 304
+						) {
+							if (main) {
+								redirect = true;
+								record.status = response.status();
+							}
+							return await handler.fulfill({ status: 409, body: "" });
 						}
-						return await handler.fulfill({ status: 409, body: "" });
+						await handler.fulfill({ response });
+					} finally {
+						await response.dispose();
 					}
-					await handler.fulfill({ response });
 				} catch {
 					await handler.abort().catch(() => {});
 				}
@@ -405,6 +411,23 @@ export async function capture(
 					!redirect,
 				);
 				if (record.loaded) {
+					// Give hydration a shared grace period rather than multiplying delays by control count.
+					await Promise.all(
+						(route.required ?? []).map(async (e) => {
+							const loc =
+								"testId" in e
+									? page.getByTestId(e.testId)
+									: page.getByRole(e.role, { name: e.name, exact: true });
+							await loc
+								.filter({ visible: true })
+								.first()
+								.waitFor({
+									state: "visible",
+									timeout: Math.min(1200, Math.floor(timeout / 3)),
+								})
+								.catch(() => {});
+						}),
+					);
 					await visit.inspect?.(page, path);
 					const title = await page.title();
 					record.title = route.title === title ? title : fingerprint(title);

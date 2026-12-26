@@ -23,3 +23,6 @@ jobs:
       - run: pnpm run build
       - run: node dist/cli.js browser install
       - run: pnpm test
+      - name: Validate static site regressions
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
+        run: node validation/run.mjs static

@@ -148,8 +148,22 @@ export function display(r: Report, structured: boolean) {
 			p.elements.length,
 			"controls",
 		);
-	for (const p of r.browser?.probes ?? [])
-		if (p.ok) console.log("PASS", p.route, p.method, p.actual);
+	if (r.browser) {
+		const passed = r.browser.probes.filter((p) => p.ok).length;
+		console.log(
+			"Browser assertions passed",
+			passed,
+			"of",
+			r.browser.probes.length,
+		);
+	}
+	if (r.visual)
+		console.log(
+			"Images needing review",
+			r.visual.items.filter((i) => i.review).length,
+			"of",
+			r.visual.items.length,
+		);
 	for (const f of r.findings)
 		console.log(
 			f.severity,

@@ -1,4 +1,24 @@
-# Unbreak 0.3.0 development handoff
+# Unbreak v0.3.0 alpha • validation handoff
+
+Unreleased. No registry publication or release tag. Phase 3.5 started on main at d2b6376. The local runtime still reports 0.3.0.
+
+## Current verification
+
+- Windows, Node 24.20.0, pnpm 12.14.0. Lint, strict TypeScript and production build passed. All 28 Vitest tests passed. npm pack --dry-run including prepack contained 12 files at 26.5 kB compressed, with no reports, fixtures, browser binaries or local cache.
+- All 36 controlled cases matched the expected signals across the isolated static HTML, React SPA and Next.js App Router export. The [matrix](docs/validation.md) records actual times, file counts and scope. An initial broken-build mutation also invalidated the independent syntax test. A valid throwing preflight now isolates the build failure.
+- Production and fixture dependency audits reported no known advisories in their respective production graphs. The new static fixture job runs in the Ubuntu / Node 24 leg. Check the [hosted workflow](https://github.com/VijayKun/Unbreak/actions/workflows/ci.yml) for commit-specific conclusions.
+- Smoke-tested onboarding and reproduced a protected-file violation and new test failure. The README includes the output and a local report recipe.
+
+## Audit disposition
+
+Confirmed issues included whole-file allocation, missing Git in nested projects, potential project-local executable selection on Windows, duplicate checks, overlapping config writers, unvalidated failed exit metadata, premature control checks and response buffers retained until context teardown. Addressed these in project, CLI and browser modules. No persistent memory leak was established. All runtime dependencies have consumers. Shared config writing removed duplication. Framework packages remain isolated. Scope excludes destructive actions, live accounts and unrelated projects.
+
+## Resume
+
+Follow AGENTS.md. Use docs/configuration.md for options and docs/validation.md for fixture commands. See ROADMAP.md for next priorities. Late pages, broad filename exclusions, same-script failures, concurrent changes, local baseline tampering and large HTML memory use remain limitations.
+
+## Historical milestones
+### Phase 3
 
 Version 0.3.0 is unreleased. Git initialized on main for the first GitHub push. Generated reports, local baselines and compiled output stay outside version control.
 
@@ -45,3 +65,4 @@ Browser milestone: optional Chromium, CLI wiring, JSON reporting, fixture integr
 
 Phase 3 milestone: visual storage, capture, pixel comparisons, HTML reports and interactions integrated. First five visual tests passed. Added coverage for combined HTTP failures and locking before full verification.
 Before version bump: all 24 tests passed. Compiled CLI detected a synthetic color change and rendered 6 embedded images offline.
+Phase 3.5 audit milestone. Confirmed the starting remote commit, inspected CLI, browser, visual, report, storage and tests. Added bounded hashing, safe executable resolution on Windows, exclusive configuration writers, browser response disposal and delayed control checks. Production dependency audit reported no known vulnerabilities. Framework validation is isolated in validation/.

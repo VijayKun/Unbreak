@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="/theme.css"><title>Reading room</title>
+<main hidden><time></time>
+<nav><a href="/details">Collection</a> · <a href="/">Home</a></nav>
+<h1>Reading room</h1><p>Editor picks</p>
+<form><label>Email<input type="email" required></label></form>
+<button>Save article</button><output>0 saved</output></main>
+<script>
+const find=s=>document.querySelector(s)
+let n=0
+find("button").onclick=()=>find("output").textContent=++n+" saved"
+fetch("/api/state").then(r=>r.json()).then(({scenario})=>setTimeout(()=>{
+find("main").className=scenario
+find("time").textContent=Date.now()
+if(location.pathname==="/details")find("h1").textContent="Collection"
+if(scenario==="link")find("a").href="/gone"
+if(scenario==="removed")find("button").remove()
+if(scenario==="copy")find("p").textContent="New arrivals"
+find("main").hidden=false
+if(scenario==="exception")throw Error("fixture render error")
+},scenario==="delay"?650:0))
+</script>

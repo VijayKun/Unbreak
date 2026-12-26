@@ -1,6 +1,14 @@
 # Changelog
 
-## 0.3.0 — unreleased
+## 0.3.0 — alpha, unreleased
+
+### Validation and hardening
+
+- Reused a bounded file buffer, checked for concurrent file writes, hardened Windows program lookup and added a configuration writer lock.
+- Added bounded hydration waits, released intercepted responses promptly, avoided decoding identical images twice and improved guidance for first use and baseline selection.
+- Added disposable Next.js, React and HTML projects. Local checks passed 28 automated tests and matched 36 controlled outcomes. See [validation](docs/validation.md) for the benchmark and scoring limits.
+
+### Visual engine
 
 Added optional multi-viewport, full-page and component capture, readiness and masks, PNG and structural comparison, named local revisions, selected approval, pruning and offline HTML. Added explicitly authorized read-only interaction assertions and combined functional and visual checks. Preserved legacy CLI and snapshot support.
 

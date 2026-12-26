@@ -1,0 +1,49 @@
+body {
+	font: 16px Arial;
+	color: #182f32;
+	background: #faf9f4;
+	margin: 0;
+}
+main {
+	max-width: 840px;
+	margin: 6% auto;
+	padding: 24px;
+}
+time {
+	display: block;
+	width: 170px;
+	height: 25px;
+}
+a {
+	color: #236859;
+}
+h1 {
+	font-size: 48px;
+}
+button {
+	color: white;
+	background: #196254;
+	border: 0;
+	padding: 12px 24px;
+	font: bold 16px Arial;
+	border-radius: 6px;
+	margin: 20px 16px 0 0;
+}
+input {
+	display: block;
+	padding: 10px;
+}
+.type button {
+	font-size: 26px;
+}
+.shift button {
+	margin-left: 60px;
+}
+@media (max-width: 500px) {
+	h1 {
+		font-size: 30px;
+	}
+	.overflow {
+		width: 610px;
+	}
+}

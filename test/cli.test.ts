@@ -209,3 +209,42 @@ it("reports script outcomes and protected file evidence together", () => {
 	expect(parsed.findings[0].route).toBe("app.js");
 	expect(parsed.findings[1].severity).toBe("critical");
 }, 30000);
+it("does not overwrite a busy configuration or discard its lock", () => {
+	const init = JSON.parse(cli("init").out);
+	expect(init.created).toBe(".unbreak/config.json");
+	put(".unbreak/config.lock", "writer");
+	expect(cli("protect", "add", "app.js").code).toBe(2);
+	expect(readFileSync(join(cwd, ".unbreak/config.lock"), "utf8")).toBe(
+		"writer",
+	);
+	expect(cli("protect", "list").out).toContain("No protected");
+}, 15000);
+it("hashes multiple chunks including the last partial chunk", () => {
+	const prefix = "x".repeat(1024 * 1024);
+	put("large.txt", `${prefix}x`);
+	cli("init");
+	expect(cli("snapshot").code).toBe(0);
+	expect(JSON.parse(cli("diff", "--json").out).changes).toEqual([]);
+	put("large.txt", `${prefix}y`);
+	expect(JSON.parse(cli("diff", "--json").out).changes).toEqual([
+		{ path: "large.txt", kind: "modified", protected: false },
+	]);
+}, 15000);
+it("refuses duplicate script execution and malformed success metadata", () => {
+	cli("init");
+	cli("snapshot");
+	const id = JSON.parse(cli("status").out).baseline.id;
+	const path = `.unbreak/${id}.json`;
+	const b = JSON.parse(readFileSync(join(cwd, path), "utf8"));
+	b.results = [{ script: "build", state: "failed", code: 0 }];
+	put(path, JSON.stringify(b));
+	expect(cli("diff").code).toBe(2);
+	expect(() =>
+		validate({
+			manager: "npm",
+			checks: ["test", "test"],
+			protected: [],
+			timeoutMs: 500,
+		}),
+	).toThrow();
+}, 15000);

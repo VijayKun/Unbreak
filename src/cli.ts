@@ -28,7 +28,11 @@ import { visual } from "./visual.js";
 const cli = new Command()
 	.name("unbreak")
 	.description("Build more. Break less.")
-	.version("0.3.0");
+	.version("0.3.0")
+	.addHelpText(
+		"after",
+		"\nStart in the project root with unbreak init. Review scripts before --trust.\nFor optional Chromium checks run unbreak browser install. Use <command> --help for options.",
+	);
 const dir = ".unbreak",
 	config = `${dir}/config.json`;
 const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
@@ -41,6 +45,11 @@ function read(path: string) {
 	if (!lstatSync(path, { throwIfNoEntry: false })?.isFile())
 		throw Error(`Missing or unsafe file: ${path}`);
 	return JSON.parse(readFileSync(path, "utf8"));
+}
+function saveConfig(c: Config) {
+	const tmp = `${config}.${randomUUID()}`;
+	writeFileSync(tmp, json(c), { flag: "wx", mode: 0o600 });
+	renameSync(tmp, config);
 }
 function settings(): Config {
 	directory();
@@ -77,6 +86,10 @@ function baseline(id?: string): Snapshot | undefined {
 			?.slice(0, -5);
 	if (key === undefined) return;
 	if (!valid.test(key)) throw Error("Invalid baseline ID");
+	if (!lstatSync(`${dir}/${key}.json`, { throwIfNoEntry: false }))
+		throw Error(
+			"Baseline not found. Run unbreak status for the active ID or inspect .unbreak/*.json.",
+		);
 	const b = read(`${dir}/${key}.json`);
 	if (
 		b.id !== key ||
@@ -93,6 +106,9 @@ function baseline(id?: string): Snapshot | undefined {
 			(r: Result) =>
 				!r ||
 				typeof r.script !== "string" ||
+				!/^[\w][\w:.-]*$/.test(r.script) ||
+				(r.code !== null && !Number.isInteger(r.code)) ||
+				(r.state === "failed" && (!r.code || r.code < 0)) ||
 				!["passed", "failed", "error", "missing", "timeout"].includes(
 					r.state,
 				) ||
@@ -116,9 +132,23 @@ cli
 		directory(true);
 		if (lstatSync(config, { throwIfNoEntry: false }))
 			throw Error("Existing configuration preserved");
-		writeFileSync(config, json(c), { flag: "wx" });
+		writeFileSync(config, json(c), { flag: "wx", mode: 0o600 });
 		console.log(
-			json({ root: process.cwd(), git: info(), scripts: p.scripts, config: c }),
+			json({
+				root: process.cwd(),
+				git: info(),
+				scripts: p.scripts,
+				config: c,
+				created: config,
+				next: [
+					"Add .unbreak/ to .gitignore",
+					"unbreak protect add package.json",
+					checks.length
+						? "Review package scripts, then run unbreak snapshot --trust"
+						: "unbreak snapshot (files only)",
+					checks.length ? "unbreak check --trust" : "unbreak diff",
+				],
+			}),
 		);
 	});
 cli
@@ -149,9 +179,7 @@ cli
 				if (op === "add") set.add(path);
 				else set.delete(path);
 			}
-			const tmp = `${config}.${randomUUID()}`;
-			writeFileSync(tmp, json({ ...c, protected: [...set] }), { flag: "wx" });
-			renameSync(tmp, config);
+			saveConfig({ ...c, protected: [...set] });
 			c.protected = [...set];
 		}
 		console.log(c.protected.join("\n") || "No protected paths");
@@ -184,6 +212,7 @@ function options(cmd: Command) {
 }
 cli
 	.command("browser")
+	.description("Install optional browser support")
 	.command("install")
 	.description("Install optional Playwright and Chromium shell")
 	.action(install);
@@ -201,7 +230,9 @@ cli
 			console.log(file);
 		} else display(data, opts.json);
 	});
-const flows = cli.command("flows");
+const flows = cli
+	.command("flows")
+	.description("Manage reviewed link and form checks");
 flows.command("list").action(() => {
 	console.log(json(site(settings()).flows ?? []));
 });
@@ -222,16 +253,18 @@ flows
 				: { name, from: o.from, link: o.link, to: o.to },
 		);
 		validateSite(s);
-		const tmp = `${config}.${randomUUID()}`;
-		writeFileSync(tmp, json(c), { flag: "wx" });
-		renameSync(tmp, config);
+		saveConfig(c);
 		console.log("Added", name);
 	});
 for (const [cmd, only] of [
 	[cli.command("scan"), false],
 	[flows.command("run"), true],
 ] as const) {
-	options(cmd).action(async (o) => {
+	options(
+		cmd.description(
+			only ? "Run configured flows" : "Inspect configured routes and APIs",
+		),
+	).action(async (o) => {
 		const s = site(settings());
 		if (only && !s.flows?.length && !s.interactions?.length)
 			throw Error("No flows configured");
@@ -245,9 +278,17 @@ const vcli = cli
 	.command("visual")
 	.description("Manage local screenshot baselines");
 for (const command of ["capture", "check"]) {
-	options(vcli.command(command))
-		.option("--name <name>")
-		.option("--revision <id>")
+	options(
+		vcli
+			.command(command)
+			.description(
+				command === "capture"
+					? "Create a new named visual baseline"
+					: "Compare screenshots with an existing baseline",
+			),
+	)
+		.option("--name <name>", "Visual baseline name (default or snapshot name)")
+		.option("--revision <id>", "Compare a revision from visual list")
 		.action(async (o) => {
 			const c = settings(),
 				r = report(`visual ${command}`);
@@ -302,9 +343,9 @@ vcli
 	});
 function verification(name: string) {
 	return options(cli.command(name))
-		.option("--visual")
-		.option("--name <name>")
-		.option("--revision <id>")
+		.option("--visual", "Include public screenshot routes")
+		.option("--name <name>", "Visual baseline name (default or snapshot name)")
+		.option("--revision <id>", "Compare a revision from visual list")
 		.option("--trust", trust)
 		.option("--browser", "Include configured browser checks");
 }
@@ -372,12 +413,16 @@ verification("snapshot")
 	});
 cli
 	.command("diff")
-	.option("-b, --baseline <id>")
+	.description("Compare project files with a snapshot")
+	.option("-b, --baseline <id>", "Snapshot ID from status, defaults to newest")
 	.option("--json")
 	.action((o) => {
 		const c = settings(),
 			b = baseline(o.baseline);
-		if (!b) throw Error("Run unbreak snapshot first");
+		if (!b)
+			throw Error(
+				"No baseline. Run unbreak snapshot first. Review configured scripts before using --trust.",
+			);
 		const changes = compare(b.files, files(), [...b.patterns, ...c.protected]);
 		if (o.json) {
 			console.log(json({ baseline: b.id, changes }));
@@ -394,11 +439,14 @@ cli
 	});
 verification("check")
 	.description("Compare files, scripts and optional browser checks")
-	.option("-b, --baseline <id>")
+	.option("-b, --baseline <id>", "Snapshot ID from status, defaults to newest")
 	.action(async (o) => {
 		const c = settings(),
 			b = baseline(o.baseline);
-		if (!b) throw Error("Run unbreak snapshot first");
+		if (!b)
+			throw Error(
+				"No baseline. Run unbreak snapshot first. Review configured scripts before using --trust.",
+			);
 		if (o.browser || o.visual) authorize(site(c), o.allowOrigin);
 		const r = report("check", b.id);
 		r.changes = compare(b.files, files(), [...b.patterns, ...c.protected]);
@@ -412,6 +460,16 @@ verification("check")
 					d.kind,
 					"SHA-256 file inventory",
 				);
+		if (b.manager !== c.manager && b.results.length)
+			add(
+				r,
+				config,
+				"script runner",
+				b.manager,
+				c.manager,
+				"Package manager changed",
+				"unverified",
+			);
 		if (b.patterns.some((p) => !c.protected.includes(p)))
 			add(
 				r,
@@ -498,13 +556,25 @@ verification("check")
 		persist?.();
 		finish(r, o.json);
 	});
-const lock = ".unbreak/visual.lock",
-	owner = randomUUID();
+let lock = ".unbreak/visual.lock";
+const owner = randomUUID();
 let locked = false;
 cli.hook("preAction", (_, cmd) => {
-	if (cmd.opts().visual || cmd.parent === vcli) {
+	const editing =
+		(cmd.name() === "protect" && ["add", "remove"].includes(cmd.args[0])) ||
+		(cmd.parent === flows && cmd.name() === "add");
+	if (editing) lock = ".unbreak/config.lock";
+	if (editing || cmd.opts().visual || cmd.parent === vcli) {
 		directory();
-		writeFileSync(lock, owner, { flag: "wx", mode: 0o600 });
+		try {
+			writeFileSync(lock, owner, { flag: "wx", mode: 0o600 });
+		} catch (e) {
+			if ((e as NodeJS.ErrnoException).code === "EEXIST")
+				throw Error(
+					`Busy: ${lock}. Wait for the other command. Only remove a stale lock after verifying no writer is running.`,
+				);
+			throw e;
+		}
 		locked = true;
 	}
 });

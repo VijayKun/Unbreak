@@ -27,3 +27,11 @@ src/pixels.ts validates PNG bounds, decodes with pngjs and compares with pixelma
 src/store.ts uses a SHA-256 filename per distinct PNG in .unbreak/visual. Shot keys derive from route, viewport name and component. The index links revision IDs to content and retains the latest visual result. Name plus revision selects a comparison. Approval appends history. The CLI acquires .unbreak/visual.lock exclusively and uses sibling-file replacement for the index. Interrupted commands may leave a lock. Only remove it after confirming no visual command is active. PNG, index, snapshot and report writes are separate operations, not a single transaction.
 
 src/html.ts embeds validated PNGs as data URIs. All report text is escaped. A restrictive CSP, native details elements and inline CSS allow offline review with no scripts. Reports include current file and browser findings when produced by a combined check.
+
+## Alpha hardening
+
+File hashing reuses one 128 KiB buffer. Each open handle is checked for type, length and modification time during reading and closed in a finally block. No-follow flags are used where supported. This bounds per-file read buffers but does not make a project scan atomic. The path inventory and Git listing still scale with repository size.
+
+On Windows, Git and package runners are resolved from absolute search directories, skipping the current working directory. Config edits from protect and flows share a writer lock and sibling-file replacement. If the CLI was interrupted, confirm no writer is active before removing .unbreak/config.lock.
+
+Required locators get a shared concurrent hydration grace period capped at the smaller of 1.2 seconds and one third of the route budget. The overall deadline still applies. Intercepted responses are released after fulfillment. Identical PNG bytes share a decode. Reports and visual comparisons can still consume substantial memory on large pages.
