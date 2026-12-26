@@ -99,7 +99,13 @@ afterEach(async () => {
 	} finally {
 		child?.kill();
 		child = undefined;
-		if (cwd) rmSync(cwd, { recursive: true, force: true, maxRetries: 10 });
+		if (cwd)
+			rmSync(cwd, {
+				recursive: true,
+				force: true,
+				maxRetries: 30,
+				retryDelay: 250,
+			});
 		cwd = "";
 	}
 }, 40000);
