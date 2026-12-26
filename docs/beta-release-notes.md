@@ -1,6 +1,6 @@
 # Draft release notes for public beta
 
-Suggested version after approval and completion of the release gates is **0.5.0-beta.1**. The working package remains 0.4.0. This draft does not create a tag, registry publication or GitHub release.
+The prepared package is **unbreak-cli 0.5.0-beta.1**, with the `unbreak` executable. Publication remains subject to approval and completion of the release gates. This draft does not create a tag, registry publication or GitHub release.
 
 Unbreak compares project files and reviewed script outcomes with a saved baseline. Optional browser and visual checks add configured route, control and screenshot evidence. The Vitest adapter identifies individual case transitions. The watch process follows a pinned baseline. A local MCP server exposes inspection and explicitly authorized verification to compatible coding agents.
 

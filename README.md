@@ -1,6 +1,6 @@
 # Unbreak
 
-**Build more. Break less.**　·　v0.4.0 unreleased release candidate
+**Build more. Break less.**　·　v0.5.0-beta.1 unreleased release candidate
 
 [![Verification](https://github.com/VijayKun/Unbreak/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/VijayKun/Unbreak/actions/workflows/ci.yml)
 [Configuration](docs/configuration.md)　·　[Validation results](docs/validation.md)　·　[Security](SECURITY.md)　·　[MIT](LICENSE)
@@ -22,7 +22,7 @@ npm link
 unbreak --version
 ```
 
-This alpha runs from source. To avoid a global link, substitute `node /absolute/path/to/Unbreak/dist/cli.js` for `unbreak`.
+The `unbreak-cli` package is unreleased. The source workflow above provides the `unbreak` executable. To avoid a global link, substitute `node /absolute/path/to/Unbreak/dist/cli.js` for `unbreak`.
 
 In the root of a project you control, add `.unbreak/` to its `.gitignore`. Then run
 
@@ -124,6 +124,22 @@ Generate the complete synthetic report locally after installing Chromium. The ex
 ```sh
 node validation/run.mjs static --example
 ```
+
+### Install a locally built tarball
+
+From the cloned repository, build and pack the candidate. Install the local archive in a disposable project to try it before publication.
+
+```sh
+pnpm run build
+npm pack --ignore-scripts
+mkdir unbreak-local-test
+cd unbreak-local-test
+npm init -y
+npm install --ignore-scripts ../unbreak-cli-0.5.0-beta.1.tgz
+npx --no-install unbreak --version
+```
+
+The npm registry package has not been published. The package name is `unbreak-cli`, and its executable remains `unbreak`.
 
 ## What the checks cover
 

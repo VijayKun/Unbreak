@@ -1,6 +1,8 @@
 # Changelog
 
-## Public beta preparation — unreleased
+## 0.5.0-beta.1 — unreleased
+
+- Prepare the package as `unbreak-cli` and retain the `unbreak` executable.
 
 - Revoke MCP execution grants when reviewed trust inputs change between requests.
 - Order file inventories deterministically for stable freshness checks.

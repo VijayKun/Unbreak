@@ -1,6 +1,12 @@
+# Beta packaging update
+
+The `unbreak-cli` registry lookup returned 404 on 2026-12-26. This does not reserve the name. The candidate is prepared at version `0.5.0-beta.1`, and the command remains `unbreak`. On Windows Node 24.20.0, frozen-lockfile install, lint, strict TypeScript, build, 60 tests and package dry run passed. A clean tarball installation ran snapshot, check and MCP initialization. A second installation without optional dependencies ran the core CLI and returned missing-MCP guidance.
+
+pnpm regenerated the lockfile without changes because its root importer contains dependencies, not the package name or version. Check the hosted run for the exact package commit. The independent trial, the complete autonomous agent edit and repair, and investigation of an intermittent watch prompt remain open. Do not publish, merge or create a release without approval.
+
 # Phase 7 release candidate
 
-Started from 897b2937ca48842e13a664bd1ccd7892d49a39f8 on phase-6-mcp. The candidate remains version 0.4.0 until acceptance gates close. Windows Node 24.20.0 passed lint, strict types, build, 60 tests and 36 controlled outcomes. Clean source installation with an isolated npm link prefix passed. Fresh tarball installs with and without optional dependencies behaved as documented. Production and full dependency audits reported no known advisories. Production licenses reported MIT and ISC. See [beta evidence](docs/beta-validation.md), including the scope of the real Codex test and dependency review.
+Started from 897b2937ca48842e13a664bd1ccd7892d49a39f8 on phase-6-mcp. The candidate is prepared as `unbreak-cli` version `0.5.0-beta.1`. The executable remains `unbreak`. Publication requires approval and outstanding acceptance gates remain open. Windows Node 24.20.0 passed lint, strict types, build, 60 tests and 36 controlled outcomes. Clean source installation with an isolated npm link prefix passed. Fresh tarball installs with and without optional dependencies behaved as documented. Production and full dependency audits reported no known advisories. Production licenses reported MIT and ISC. See [beta evidence](docs/beta-validation.md), including the scope of the real Codex test and dependency review.
 
 The Phase 6 hosted workflow completed all nine jobs after retries. MCP authorization now remains revoked for the server session after reviewed trust inputs change. Inventory output is sorted to avoid serialization-order differences. The original intermittent stale watch prompt remains unproven. An independent developer trial and final hosted matrix remain release gates. Do not publish, tag or merge while they remain open.
 

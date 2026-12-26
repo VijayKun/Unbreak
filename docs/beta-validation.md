@@ -26,7 +26,7 @@ Codex did not perform the edit or repair in these runs. The complete autonomous 
 
 On 2026-12-26, `pnpm audit --prod --json` and `pnpm audit --json` reported zero known advisories. The production license report listed MIT and ISC. Audit and license metadata can change and do not replace legal review.
 
-The npm registry returned `unbreak@0.0.0` for the unscoped name. A query for `@vijaykun/unbreak` returned 404. This does not establish that the namespace is controlled or publication is authorized.
+The npm registry returned `unbreak@0.0.0` for the unscoped name. On 2026-12-26, `npm view unbreak-cli --json` returned 404. A registry 404 does not reserve the name or establish publishing rights. A query for `@vijaykun/unbreak` returned 404. This does not establish that the namespace is controlled or publication is authorized.
 
 ## Outstanding validation
 
