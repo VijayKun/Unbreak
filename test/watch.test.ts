@@ -130,7 +130,8 @@ it("coalesces saves, ignores artifacts, pins the snapshot and refreshes prompts 
 	for (let i = 1; i <= 30; i++) put("app.js", String(i));
 	await until(() => count() === 2);
 	expect(result().summary.verified).toBe(1);
-	expect(cli("prompt").status).toBe(0);
+	const promptResult = cli("prompt");
+	expect(promptResult.status, promptResult.stderr).toBe(0);
 	put(".unbreak/9999999999999-00000000-0000-0000-0000-000000000000.json", "{}");
 	put("extra", "x");
 	await until(() => count() === 3);
