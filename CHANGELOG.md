@@ -1,5 +1,10 @@
 # Changelog
 
+## Public beta preparation — unreleased
+
+- Revoke MCP execution grants when reviewed trust inputs change between requests.
+- Order file inventories deterministically for stable freshness checks.
+
 ## Phase 6 — development
 
 - Added optional local MCP stdio server with inspection tools and launch-time execution permissions.

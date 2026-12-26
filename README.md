@@ -1,6 +1,6 @@
 # Unbreak
 
-**Build more. Break less.**　·　v0.4.0 unreleased candidate
+**Build more. Break less.**　·　v0.4.0 unreleased release candidate
 
 [![Verification](https://github.com/VijayKun/Unbreak/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/VijayKun/Unbreak/actions/workflows/ci.yml)
 [Configuration](docs/configuration.md)　·　[Validation results](docs/validation.md)　·　[Security](SECURITY.md)　·　[MIT](LICENSE)
@@ -78,7 +78,7 @@ Watch reuses hashes in memory between full scans. See [performance and limits](d
 
 ## Local agent integration
 
-Unbreak provides an optional local MCP server. See the [setup and authorization guide](docs/mcp.md). Client examples are untested.
+Unbreak provides an optional local MCP server. See the [setup and authorization guide](docs/mcp.md). Codex CLI discovery and verification were tested on a synthetic Next.js fixture. Other client examples remain untested. See [beta evidence](docs/beta-validation.md).
 
 ## Browser and visual checks
 

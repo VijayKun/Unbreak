@@ -1,7 +1,7 @@
 import { it, expect } from "vitest";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, symlinkSync, writeFileSync, rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
@@ -108,19 +108,67 @@ it("serves bounded inspection over real MCP stdio and rejects unauthorized execu
 					scripts: { test: 'node -e "setTimeout(()=>{},5000)"' },
 				}),
 			);
+			expect(
+				(await approved.callTool({ name: "verify", arguments: {} })).isError,
+			).toBe(true);
+			writeFileSync(
+				join(dir, "package.json"),
+				JSON.stringify({ scripts: { test: 'node -e "process.exit(0)"' } }),
+			);
+			expect(
+				(await approved.callTool({ name: "verify", arguments: {} })).isError,
+			).toBe(true);
+		} finally {
+			await approved.close();
+		}
+		writeFileSync(
+			join(dir, "package.json"),
+			JSON.stringify({
+				scripts: { test: 'node -e "setTimeout(()=>{},5000)"' },
+			}),
+		);
+		const cancellable = new Client({ name: "cancel", version: "1" });
+		try {
+			await cancellable.connect(
+				new StdioClientTransport({
+					command: process.execPath,
+					args: [bin, "mcp", "--root", dir, "--trust"],
+					stderr: "pipe",
+				}),
+			);
 			const ctl = new AbortController();
-			const pending = approved.callTool(
+			const pending = cancellable.callTool(
 				{ name: "verify", arguments: {} },
 				{ signal: ctl.signal },
 			);
-			setTimeout(() => ctl.abort(), 200);
+			setTimeout(() => ctl.abort(), 300);
 			await expect(pending).rejects.toThrow();
 			await new Promise((r) => setTimeout(r, 1000));
 		} finally {
-			await approved.close();
+			await cancellable.close();
 		}
 	} finally {
 		await client.close();
 		rmSync(dir, { recursive: true, force: true, maxRetries: 10 });
 	}
 }, 60000);
+it("refuses a symlinked data directory", () => {
+	const root = mkdtempSync(join(tmpdir(), "mcp-link-"));
+	const outside = mkdtempSync(join(tmpdir(), "mcp-outside-"));
+	try {
+		symlinkSync(
+			outside,
+			join(root, ".unbreak"),
+			process.platform === "win32" ? "junction" : "dir",
+		);
+		const p = spawnSync(
+			process.execPath,
+			[resolve("dist/cli.js"), "mcp", "--root", root],
+			{ encoding: "utf8", timeout: 10000 },
+		);
+		expect(p.status).toBe(2);
+	} finally {
+		rmSync(root, { recursive: true, force: true, maxRetries: 10 });
+		rmSync(outside, { recursive: true, force: true, maxRetries: 10 });
+	}
+}, 30000);

@@ -9,6 +9,7 @@ import {
 	unlinkSync,
 } from "node:fs";
 import { randomUUID } from "node:crypto";
+import { readdirSync } from "node:fs";
 import { digest, safeFile } from "./tests/schema.js";
 import { prompt } from "./prompt.js";
 import type { Report } from "./report.js";
@@ -28,7 +29,11 @@ type API = {
 	compare: typeof compare;
 	read: (path: string) => unknown;
 	version: string;
-	check: (id: string | undefined, signal: AbortSignal) => Promise<Report>;
+	check: (
+		id: string | undefined,
+		signal: AbortSignal,
+		guard: () => void,
+	) => Promise<Report>;
 	save: (r: Report) => void;
 };
 type Options = {
@@ -55,6 +60,77 @@ const selector = z
 export async function serve(options: Options, api: API) {
 	const root = realpathSync(".");
 	let busy = false;
+	let revoked = false;
+	const sensitive =
+		/^(?:package\.json|.*lock.*|.*\.config\.[\w.]+|tsconfig.*\.json|\.env.*|\.npmrc|\.yarnrc.*|\.pnpmfile.*|\.pnp.*|\.gitignore|\.nvmrc|\.node-version)$/i;
+	const fingerprint = () => {
+		const files = api.files();
+		const manifest = lstatSync("package.json", { throwIfNoEntry: false })
+			? (api.read("package.json") as { scripts?: Record<string, unknown> })
+			: {};
+		const entrypoints = new Set<string>();
+		for (const command of Object.values(manifest.scripts ?? {})) {
+			if (typeof command !== "string") continue;
+			for (const token of command.replaceAll("\\", "/").split(/[\s"';&|]+/)) {
+				const path = token.replace(/^\.\//, "");
+				if (
+					/^(?:[\w.-]+\/)*[\w.-]+\.(?:[cm]?[jt]sx?|py|sh|ps1|cmd|bat)$/i.test(
+						path,
+					) &&
+					!path.split("/").includes("..")
+				)
+					entrypoints.add(path);
+			}
+		}
+		const entries = Object.entries(files).filter(
+			([path]) =>
+				sensitive.test(path.split("/").at(-1) ?? "") || entrypoints.has(path),
+		);
+		const rootEntries = readdirSync(".")
+			.filter((name) => sensitive.test(name))
+			.sort()
+			.map((name) => {
+				const s = lstatSync(name, { bigint: true });
+				return [
+					name,
+					s.dev.toString(),
+					s.ino.toString(),
+					s.size.toString(),
+					s.mtimeNs.toString(),
+					s.ctimeNs.toString(),
+				];
+			});
+		const git = lstatSync(".git", { throwIfNoEntry: false });
+		const gitConfig = git?.isDirectory()
+			? lstatSync(".git/config", { bigint: true, throwIfNoEntry: false })
+			: lstatSync(".git", { bigint: true, throwIfNoEntry: false });
+		return digest([
+			api.settings(),
+			entries,
+			rootEntries,
+			gitConfig
+				? [
+						String(gitConfig.dev),
+						String(gitConfig.ino),
+						String(gitConfig.size),
+						String(gitConfig.mtimeNs),
+						String(gitConfig.ctimeNs),
+					]
+				: null,
+		]);
+	};
+	const authorized = options.trust || options.browser || options.interact;
+	const reviewed = authorized ? fingerprint() : "";
+	const guardTrust = () => {
+		if (!authorized) return;
+		try {
+			if (!revoked && fingerprint() === reviewed) return;
+		} catch {
+			// Inaccessible or malformed trust inputs also revoke authorization.
+		}
+		revoked = true;
+		throw Error("Authorization revoked. Restart after review.");
+	};
 	const alive = new Set<AbortController>();
 	const safe = () => {
 		if (
@@ -127,6 +203,11 @@ export async function serve(options: Options, api: API) {
 		async () => {
 			try {
 				safe();
+				try {
+					guardTrust();
+				} catch {
+					revoked = true;
+				}
 				const c = api.settings();
 				const b = api.baseline();
 				return bounded({
@@ -134,8 +215,9 @@ export async function serve(options: Options, api: API) {
 					baseline: b?.id ?? null,
 					configuredChecks: c.checks.length,
 					browserConfigured: !!c.browser,
-					scriptExecutionAuthorized: !!options.trust,
-					browserAuthorized: !!options.browser,
+					scriptExecutionAuthorized: !!options.trust && !revoked,
+					browserAuthorized: !!options.browser && !revoked,
+					authorizationRevoked: revoked,
 				});
 			} catch {
 				return fail();
@@ -274,6 +356,7 @@ export async function serve(options: Options, api: API) {
 			if (ctx.mcpReq.signal.aborted) cancel();
 			try {
 				safe();
+				guardTrust();
 				writeFileSync(".unbreak/verification.lock", owner, {
 					flag: "wx",
 					mode: 0o600,
@@ -286,7 +369,8 @@ export async function serve(options: Options, api: API) {
 				const inventory = digest(api.files()),
 					config = digest(api.settings()),
 					base = digest(b);
-				const r = await api.check(b.id, abort.signal);
+				const r = await api.check(b.id, abort.signal, guardTrust);
+				guardTrust();
 				if (
 					inventory !== digest(api.files()) ||
 					config !== digest(api.settings()) ||

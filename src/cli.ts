@@ -218,7 +218,7 @@ cli
 			compare,
 			read,
 			version: cli.version() ?? "",
-			check: async (id, signal) => {
+			check: async (id, signal, guardTrust) => {
 				const reviewed = digest([
 					settings(),
 					lstatSync("package.json", { throwIfNoEntry: false })
@@ -237,6 +237,7 @@ cli
 						signal,
 						guard: () => {
 							signal.throwIfAborted();
+							guardTrust();
 							if (
 								reviewed !==
 								digest([

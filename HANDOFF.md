@@ -1,3 +1,9 @@
+# Phase 7 release candidate
+
+Started from 897b2937ca48842e13a664bd1ccd7892d49a39f8 on phase-6-mcp. The candidate remains version 0.4.0 until acceptance gates close. See [beta evidence](docs/beta-validation.md), including the scope of the real Codex test and dependency review.
+
+MCP authorization now remains revoked for the server session after reviewed trust inputs change. Inventory output is sorted to avoid serialization-order differences. The original intermittent stale watch prompt remains unproven. An independent developer trial and final hosted matrix remain release gates. Do not publish, tag or merge while they remain open.
+
 # Phase 6 development · phase-6-mcp
 
 Started from c60f75ae121984e7ef2cdfb62c69ea0d60364384. On 2026-12-26 the Phase 5.5 workflow had eight successful jobs and a cancelled macOS Node 22 job. Its retry was queued. Check [the actual run](https://github.com/VijayKun/Unbreak/actions/runs/51942923259). The independent trial remains outstanding.

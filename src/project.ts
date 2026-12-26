@@ -255,7 +255,11 @@ export function files(
 		}
 	}
 	walk("");
-	return Object.fromEntries(entries);
+	// Directory iteration order is filesystem-dependent. Stable ordering also
+	// keeps comparison-context hashes identical across independent processes.
+	return Object.fromEntries(
+		entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+	);
 }
 export function compare(
 	a: Record<string, string>,

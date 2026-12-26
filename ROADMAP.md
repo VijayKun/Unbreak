@@ -28,3 +28,7 @@ Incremental watch inventory and cancellable scans are implemented on the develop
 ## Phase 6 development
 
 Validate MCP stdio, package installation and agent onboarding before release. Named client examples still require independent client testing.
+
+## Public beta readiness
+
+Complete the independent developer trial and final hosted matrix before merging. Investigate the intermittent watch prompt failure and validate additional agent clients. The candidate is not published.
