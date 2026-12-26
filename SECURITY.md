@@ -45,3 +45,9 @@ This cannot prevent races, resolve every shell expansion, track external configu
 A watch session never persists cached file hashes outside normal snapshots and reports. It repeats Git selection and sensitive-name exclusions on every scan. The worker inherits the local trust boundary and does not execute project checks. Cache inconsistencies trigger a new full walk. Interrupted scans cannot publish a partially filled inventory.
 
 Metadata and events cannot provide an atomic snapshot or guarantee immediate detection on every filesystem. A missed edit that also preserves all identity fields can remain invisible until full reconciliation, now due after 30 seconds when idle. This can delay detection compared with the previous 15-second interval when both notifications and metadata miss an edit. Active verification retains the 15-second deadline. A writer can change files again after verification. Use a fresh standalone `unbreak check` before important decisions, and never treat watch mode as protection from hostile local code.
+
+## MCP
+
+The stdio server grants any connected client the capabilities authorized at launch. Default inspection omits raw test logs, environment, screenshot bytes and network metadata. Tool calls cannot grant script, browser or interaction permissions. Only launch with reviewed flags. Output is derived from untrusted local data and can be shared by a client with its model provider. Keep sensitive data outside projects and review client policies. MCP is not an operating-system sandbox.
+
+The local verification lock coordinates check, snapshot, scan, flows run, watch and MCP verification. Visual comparisons additionally use the visual lock. Visual approval uses the visual lock. Avoid other concurrent report writers. Cancellation and detached subprocess cleanup remain best effort.

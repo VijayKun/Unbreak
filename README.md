@@ -76,6 +76,10 @@ The default compares files and flags omitted checks as incomplete. Trusted scrip
 
 Watch reuses hashes in memory between full scans. See [performance and limits](docs/watch-validation.md). The startup baseline stays pinned. Review [watch options](docs/configuration.md#watch-mode) and the [security policy](SECURITY.md) before enabling repeated execution.
 
+## Local agent integration
+
+Unbreak provides an optional local MCP server. See the [setup and authorization guide](docs/mcp.md). Client examples are untested.
+
 ## Browser and visual checks
 
 Browser checks are optional. Install Chromium with `unbreak browser install` and start your app separately. Add these settings alongside the existing fields in `.unbreak/config.json`. Adapt the URL, role and selectors to your page.

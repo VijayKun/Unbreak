@@ -1,3 +1,11 @@
+# Phase 6 development · phase-6-mcp
+
+Started from c60f75ae121984e7ef2cdfb62c69ea0d60364384. On 2026-12-26 the Phase 5.5 workflow had eight successful jobs and a cancelled macOS Node 22 job. Its retry was queued. Check [the actual run](https://github.com/VijayKun/Unbreak/actions/runs/51942923259). The independent trial remains outstanding.
+
+The optional SDK-backed stdio server exposes seven tools using the existing comparison engines. Startup flags establish permissions. Inspection refuses stale comparisons. Check, snapshot, scan, flows run and watch share a lock with MCP verification. Visual comparisons also use the visual lock. Client examples are untested.
+
+Windows Node 24.20.0 passed lint, strict types, build and 57 tests. All 36 controlled outcomes also matched after the final locking change. The stdio integration exercises discovery, authorization, stale reports, prompts, concurrency and cancellation. Clean package installs with and without optional dependencies were exercised. MCP startup to tool discovery measured 701, 623, 615, 624 and 595 ms on this machine. The Phase 6 archive was about 44 kB. Hosted results for the new commit must be checked separately. The version remains 0.4.0.
+
 # Phase 5.5 development · phase-5-5-inventory
 
 Base 8219bca9a5a0e83e35508646aa58c4f6d0b3b4ca. Phase 4 [completed successfully](https://github.com/VijayKun/Unbreak/actions/runs/51937402678) across all nine jobs. On 2026-12-26 [Phase 5](https://github.com/VijayKun/Unbreak/actions/runs/51939140608) reached nine successes after retrying the cancelled macOS Node 26 job. The [independent trial](docs/independent-trial.md) still needs an actual participant.

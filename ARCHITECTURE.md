@@ -57,3 +57,7 @@ One worker per session owns a map of project-relative names, SHA-256 digests and
 The initial scan, periodic reconciliations, changed Git path sets, ignore events, ambiguous events, loss of native monitoring and unexpected metadata changes force full reads. In the last case a partially reused walk restarts without hits. Active checks use a 15-second full-scan deadline. In quiet sessions, check metadata after 15 seconds and force full hashing after 30 seconds. A deferred probe cannot publish a changed state until a full scan succeeds. Verification and cooldown may defer it. A degraded native watcher forces full reads until restart.
 
 Events increment a generation and collect dirty names, bounded at 8,192 before switching to full mode. A verification is discarded if observed inputs changed during execution, another event arrives during the final scan, or the post-check inventory or config stamp differs. Reports and snapshots do not contain the cache. The ordinary check and prompt freshness check continue to hash independently.
+
+## MCP stdio
+
+The CLI dynamically imports src/mcp.ts only for the MCP command. The official SDK owns stdio framing and tool schema validation. The server receives narrow callbacks for the existing baseline, file, report and comparison engines. It pins the startup working directory and uses fixed-format identifiers. Report inspection rechecks checksum and comparison context. A single active verification holds the local verification lock and propagates cancellation to the existing script runner. Responses use bounded projections.

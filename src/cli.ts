@@ -191,6 +191,70 @@ cli
 		console.log(c.protected.join("\n") || "No protected paths");
 	});
 const trust = "Run reviewed project scripts with your user permissions";
+cli
+	.command("mcp")
+	.description("Serve local MCP tools over stdio")
+	.option("--root <directory>", "Authorized project root", ".")
+	.option("--trust", trust)
+	.option("--browser", "Authorize browser verification")
+	.option("--interact", "Authorize reviewed interactions")
+	.option("--allow-origin <origin>", "Authorize this exact remote origin")
+	.action(async (o) => {
+		const { realpathSync } = await import("node:fs");
+		process.chdir(realpathSync(o.root));
+		directory();
+		settings();
+		if (o.interact && !o.browser) throw Error("--interact requires --browser");
+		const { serve } = await import("./mcp.js").catch(() => {
+			throw Error(
+				"MCP dependencies unavailable. Install optional dependencies.",
+			);
+		});
+		await serve(o, {
+			settings,
+			baseline,
+			files,
+			compare,
+			read,
+			version: cli.version() ?? "",
+			check: async (id, signal) => {
+				const reviewed = digest([
+					settings(),
+					lstatSync("package.json", { throwIfNoEntry: false })
+						? read("package.json")
+						: null,
+				]);
+				return comparison(
+					{
+						baseline: id,
+						trust: o.trust,
+						browser: o.browser,
+						interact: o.interact,
+						allowOrigin: o.allowOrigin,
+					},
+					{
+						signal,
+						guard: () => {
+							signal.throwIfAborted();
+							if (
+								reviewed !==
+								digest([
+									settings(),
+									lstatSync("package.json", { throwIfNoEntry: false })
+										? read("package.json")
+										: null,
+								])
+							)
+								throw Error("Execution settings changed");
+						},
+						authorized: true,
+						inventory: files(),
+					},
+				);
+			},
+			save: (r) => finish(r, false, true),
+		});
+	});
 function finish(r: Report, structured: boolean, quiet = false) {
 	directory();
 	group(r);
@@ -694,38 +758,45 @@ async function comparison(
 	persist?.();
 	return r;
 }
-let lock = ".unbreak/visual.lock";
 const owner = randomUUID();
-let locked = false;
+const locks: string[] = [];
 cli.hook("preAction", (_, cmd) => {
 	const editing =
 		(cmd.name() === "protect" && ["add", "remove"].includes(cmd.args[0])) ||
 		(cmd.parent === flows && cmd.name() === "add");
-	if (editing) lock = ".unbreak/config.lock";
-	if (editing || cmd.opts().visual || cmd.parent === vcli) {
-		directory();
+	const verification =
+		["check", "watch", "snapshot", "scan"].includes(cmd.name()) ||
+		(cmd.parent === flows && cmd.name() === "run");
+	const paths = [
+		...(editing ? [".unbreak/config.lock"] : []),
+		...(verification ? [".unbreak/verification.lock"] : []),
+		...(cmd.opts().visual || cmd.parent === vcli
+			? [".unbreak/visual.lock"]
+			: []),
+	];
+	if (paths.length) directory();
+	for (const path of paths) {
 		try {
-			writeFileSync(lock, owner, { flag: "wx", mode: 0o600 });
+			writeFileSync(path, owner, { flag: "wx", mode: 0o600 });
+			locks.push(path);
 		} catch (e) {
 			if ((e as NodeJS.ErrnoException).code === "EEXIST")
 				throw Error(
-					`Busy: ${lock}. Wait for the other command. Only remove a stale lock after verifying no writer is running.`,
+					`Busy: ${path}. Wait for the other command. Only remove a stale lock after verifying no writer is running.`,
 				);
 			throw e;
 		}
-		locked = true;
 	}
 });
 cli
 	.parseAsync()
 	.finally(() => {
-		if (locked) {
-			directory();
+		for (const path of locks.reverse()) {
 			if (
-				lstatSync(lock, { throwIfNoEntry: false })?.isFile() &&
-				readFileSync(lock, "utf8") === owner
+				lstatSync(path, { throwIfNoEntry: false })?.isFile() &&
+				readFileSync(path, "utf8") === owner
 			)
-				unlinkSync(lock);
+				unlinkSync(path);
 		}
 	})
 	.catch((e: unknown) => {

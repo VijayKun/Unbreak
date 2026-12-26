@@ -242,3 +242,7 @@ Stop with Ctrl+C or q followed by Enter. After a pause, review changes and start
 Watch starts with an empty, in-memory cache. It checks the Git inventory and metadata of eligible files on every walk. Dirty or replaced files get new content hashes even when length and modification time are unchanged. A full reconciliation reads every eligible file again. The monitor prints its duration. Active verification uses a 15-second full-scan deadline. During idle time the first sweep checks metadata after about 15 seconds. The second sweep reads every byte at about 30 seconds. Active work, debounce and cooldown may defer these timers. A full pass with no new state does not rerun scripts or rewrite reports.
 
 Unexpected changes or unavailable notifications cause full scans. In degraded mode restart watch after repairing watcher limits. Inventory errors prevent publication. If a check is superseded, wait for the next completed report. A large reconciliation may delay a pending edit. For an independent full comparison use `unbreak check --baseline <id>` with the same reviewed verification permissions after stopping the watcher.
+
+## MCP stdio
+
+See the [MCP guide](mcp.md) for configuration, launch permissions and untested client examples. The `mcp` command supports `--root`, `--trust`, `--browser`, `--interact` and `--allow-origin`. Agent-supplied tool arguments cannot enable these permissions. Run one writer per project and inspect stale or incomplete results.

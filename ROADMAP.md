@@ -24,3 +24,7 @@ Foreground monitoring adds pinned snapshots, serialized checks, execution pauses
 ## Phase 5.5
 
 Incremental watch inventory and cancellable scans are implemented on the development branch. Next measure sustained use on additional filesystems and reduce full-scan CPU and memory before larger rollouts. The independent trial and hosted verification remain release checks.
+
+## Phase 6 development
+
+Validate MCP stdio, package installation and agent onboarding before release. Named client examples still require independent client testing.

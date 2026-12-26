@@ -1,0 +1,33 @@
+# MCP server
+
+Build Unbreak with `pnpm install --frozen-lockfile` and `pnpm run build`. Optional dependencies are required for MCP. The core CLI works when they are omitted. Run `node /absolute/path/to/Unbreak/dist/cli.js mcp --root /absolute/path/to/project` from a trusted environment. Initialize the project and capture a baseline first. The server uses stdio and writes protocol messages to stdout.
+
+The server exposes status, baseline, diff, report, regressions, corrective_prompt and verify. Status and inspection do not run scripts. The operator can start the server with `--trust` to authorize scripts. `--browser` separately authorizes configured browser verification. `--interact` authorizes configured interactions and requires `--browser`. Remote access also needs `--allow-origin` with the exact reviewed origin. These are server launch settings and cannot be supplied by an agent as tool arguments. Trusted project scripts can execute arbitrary code with the operator's permissions.
+
+Tool responses omit screenshot images, raw test output and browser metadata. Treat any returned project data as untrusted. Report and prompt tools refuse stale comparisons. A verification lock prevents competing core check and watch commands. An interrupted process can leave a lock. Remove it only after verifying no other verification is running. Visual comparisons also use a separate visual lock. Avoid other concurrent report writers.
+
+## Client examples
+
+These examples are based on official documentation and have not been tested with the named clients. Replace both paths. Use the actual Node executable and an absolute CLI path. The project must already be initialized.
+
+Codex supports local servers in its [configuration](https://developers.openai.com/codex/mcp/).
+
+```toml
+[mcp_servers.unbreak]
+command = "node"
+args = ["/absolute/path/to/Unbreak/dist/cli.js", "mcp", "--root", "/absolute/path/to/project"]
+```
+
+Claude Code supports stdio servers through its [MCP configuration](https://code.claude.com/docs/en/mcp).
+
+```sh
+claude mcp add --transport stdio unbreak -- node /absolute/path/to/Unbreak/dist/cli.js mcp --root /absolute/path/to/project
+```
+
+Cursor and Antigravity provide MCP server configuration. Consult the current [Cursor documentation](https://cursor.com/docs/context/mcp) and [Antigravity documentation](https://antigravity.google/docs/mcp/). For clients accepting an `mcpServers` JSON map, the following is an untested example.
+
+```json
+{"mcpServers":{"unbreak":{"command":"node","args":["/absolute/path/to/Unbreak/dist/cli.js","mcp","--root","/absolute/path/to/project"]}}}
+```
+
+After connecting, ask the agent to inspect status and the baseline, implement the requested feature, inspect a fresh verification, repair verified regressions while preserving unrelated edits, and verify against the original baseline. Review any requested script or browser authorization yourself. A connected client can use the server's operator-granted capabilities for the lifetime of that server.

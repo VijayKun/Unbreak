@@ -1,5 +1,9 @@
 # Changelog
 
+## Phase 6 — development
+
+- Added optional local MCP stdio server with inspection tools and launch-time execution permissions.
+
 ## Phase 5.5 — unreleased development
 
 - Reuse verified file hashes between watch checks, with periodic full reconciliation and conservative fallback on missed events.
