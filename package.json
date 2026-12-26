@@ -1,0 +1,41 @@
+{
+	"name": "unbreak",
+	"version": "0.3.0",
+	"description": "Build more. Break less. Local regression checks for AI-assisted development.",
+	"license": "MIT",
+	"type": "module",
+	"engines": {
+		"node": ">=22"
+	},
+	"bin": {
+		"unbreak": "dist/cli.js"
+	},
+	"files": [
+		"dist",
+		"SECURITY.md"
+	],
+	"scripts": {
+		"build": "tsc",
+		"typecheck": "tsc --noEmit -p tsconfig.test.json",
+		"lint": "biome lint src test",
+		"test": "pnpm run build && vitest run",
+		"prepack": "pnpm run build"
+	},
+	"dependencies": {
+		"commander": "^14.0.0",
+		"cross-spawn": "^7.0.6",
+		"picomatch": "^4.0.3",
+		"pixelmatch": "^8.0.0",
+		"pngjs": "^7.0.0"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2",
+		"@types/cross-spawn": "^6",
+		"@types/node": "^22",
+		"@types/picomatch": "^4",
+		"@types/pngjs": "^6.0.5",
+		"playwright": "1.66.1",
+		"typescript": "^5.9",
+		"vitest": "^4"
+	}
+}

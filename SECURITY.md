@@ -1,0 +1,25 @@
+# Security policy
+
+Report vulnerabilities privately to the maintainer through the hosting provider's private reporting channel when available. No public reporting address is configured yet. Omit credentials, logs and real snapshots.
+
+Review your repository, Git configuration, executable search path and package scripts. Trusted scripts inherit your permissions and environment and may access the network or change files. Timeouts cannot guarantee termination of detached processes. Never run untrusted code with --trust.
+
+Unbreak skips symlinks, common dependency and build directories, .env variants, common credential files and key extensions. Name filters can miss arbitrary secrets and exclude legitimate source files. Keep secrets outside scanned trees. Git metadata can include filenames. Without Git, ignore rules are unavailable. Local snapshots contain paths, hashes, Git metadata and outcomes. Keep .unbreak private and retain an independent copy when agents can modify it.
+
+## Browser boundary
+
+Use disposable test services with read-only GET semantics. Review all paths and flow definitions before running. The browser runs page JavaScript. Origin restrictions and request interception are safeguards, not an operating-system network sandbox. Use isolation for untrusted pages. Browser checks block non-GET/HEAD requests, WebSockets, service workers, other origins, redirects and selected destructive path names. A GET endpoint with side effects remains dangerous. Avoid real accounts and production data. No credential entry, authenticated session import, mutation flows or payment automation are supported.
+
+Only use public paths, titles, labels, test IDs and flow names. They may be stored verbatim. Dynamic strings are fingerprinted, not encrypted. Never put secrets in configuration, filenames or Git metadata. Browser reports omit raw network URLs, query strings, cookies, headers, field values, response bodies and exception text. Keep reports private. Protect package search paths and the optional Playwright cache. Browser binaries are downloaded only by the explicit install command.
+
+Git-aware projects with root .git or .gitignore fail closed during hashing if Git cannot enumerate the working tree. Plain directories still use name filters. External Git helpers and explicitly trusted package scripts remain part of the local trust boundary.
+
+## Screenshot and interaction safety
+
+Treat PNGs, reports and their containing folders as sensitive. Exclude .unbreak/ from Git and CI uploads. HTML embeds copies of screenshots, even when source PNGs are pruned. The default 256 MiB budget (visual.maxMB, 1–4096) covers PNGs only. Each image or comparison canvas is capped at 12 million pixels and 16384 pixels per side. Large HTML files can consume substantial memory. Only confirmed pruning removes obsolete images. History and HTML are retained.
+
+No screenshot is taken without visual opt-in and a public route declaration. Use unauthenticated synthetic data. Public is your declaration, not a privacy detector. All inputs, textareas, contenteditable=true and data-unbreak-private elements are masked by default. Configure additional project or route masks for sensitive text and unstable regions. Missing configured masks invalidate capture. Canvas, frames, dynamic overlays, changing selectors and private data outside masks can still expose information. Never rely on masks as your sole privacy measure.
+
+Interactions require both reviewed configuration and --interact. Only button, link, menuitem and tab roles are accepted. Form-associated controls, downloads and selected dangerous labels are rejected. Non-read requests remain blocked. Additional network restrictions during clicks can prevent legitimate client data loading. A label cannot certify that JavaScript or a GET operation is harmless. Restrict use to trusted disposable test services. Never authorize real purchases, record changes or privileged pages.
+
+Visual file lookup accepts fixed-format content IDs, verifies hashes and rejects unsafe links. The project directory and local index must still be trusted. Avoid concurrent external edits or running in hostile working trees.

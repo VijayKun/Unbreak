@@ -1,0 +1,47 @@
+# Unbreak 0.3.0 development handoff
+
+Version 0.3.0 is unreleased. Git initialized on main for the first GitHub push. Generated reports, local baselines and compiled output stay outside version control.
+
+## Phase 3 milestones
+
+- Added pngjs and pixelmatch, deterministic Chromium viewport captures, explicit public routes, CSS masks and readiness, geometry and style measurements, PNG bounds and integrity checks, coarse changed regions and offline HTML.
+- Added content-addressed local storage, quotas, immutable named baseline history, selective approval with run IDs, exclusive writer lock and preview-first pruning. Failed or incomplete comparisons are ineligible for approval.
+- Added --interact gating for exact role/name assertions. Shared the first visual viewport with browser verification. Preserved verified HTTP failures when capture is incomplete.
+- Before bumping the version, all 24 tests, lint, typecheck, build, packaging dry run and compiled CLI smoke passed. Added a dedicated tab, accordion and refused form-click test. Final Windows Node 24.20.0 run passed 25/25 tests in three suites, lint, strict TypeScript and build. Compiled CLI prints 0.3.0. Dry run packaged 12 files, 26.3 kB compressed and 82.3 kB unpacked. No screenshots, HTML or browser binaries in the tarball.
+- Synthetic CLI smoke detected 7939 changed pixels per viewport after a color edit, 0.6126% desktop and 2.4119% mobile. Chromium rendered all six embedded PNGs offline. The synthetic report stays local.
+
+## Next work
+
+Run hosted CI and verify clean package installation. Compare rendering across OS and font sets. Consider per-route readiness beyond visible CSS, browser reuse across viewports, more precise diff regions, retention policies for old revisions and streaming HTML for large reports. No semantic classification or automatic approval. Explicit public markings and masks do not eliminate privacy risks. Test only disposable read-only applications. See README.md and SECURITY.md for configuration, limitations and trust boundaries.
+
+## Historical notes
+### Unbreak 0.2.0 development handoff
+
+Unreleased. This checkout has no Git metadata. No push, publish or hosted CI run.
+
+## Phase 2 verification
+
+Windows, Node 24.20.0, pnpm 12.14.0, Playwright 1.66.1 and Chromium headless shell 1260. Biome lint, strict production and test type-check, production build and browser install from the compiled development checkout passed. The final local Vitest run passed 19 tests in two files (31.70 seconds). The earlier pnpm test run passed 16 before adding three more cases. Final npm dry run listed eight files, 15.0 kB packed. The initial Playwright download cleaned older cached Chromium and shell revision 1255. The CLI installer now sets PLAYWRIGHT_SKIP_BROWSER_GC.
+
+The controlled application in test/browser.test.ts exercises real Chromium via compiled CLI commands. It checks missing controls, link and validation failures, HTTP 500, API failure, redirects, console errors, exceptions, prior failures, cosmetic changes, blocked cross-origin and POST traffic and synthetic secret exclusion. The CLI tests cover denied script execution, Git handling, timeout cleanup, validated metadata and protected-file evidence.
+
+## Remaining work
+
+Run .github/workflows/ci.yml on hosted Windows, Linux and macOS with Node 22, 24 and 26. Verify the optional npm cache bootstrap in a clean package installation. Review SECURITY.md before using private applications. Flow checks verify link destination plus GET and native invalid state only. No mutation flows or authenticated testing. The fixed observation window can miss late changes. Same-origin restrictions can affect sites with CDN assets. Investigate configurable readiness, streaming hashes and integrity guarantees. Browser and script failure matching cannot identify every change in an already failing check.
+
+## Previous milestones
+### Phase 1
+
+Unreleased. No publish or remote push.
+
+1. Scaffolded the strict Node TypeScript package and pnpm lockfile.
+2. Implemented init, snapshot, diff, check, protect and status. See ARCHITECTURE.md for data flow and README.md for trust and CI behavior.
+3. Added temporary repository tests. Windows sandbox denied taskkill and a child survived the original timeout. Added PowerShell 7 fallback and a delayed-write regression assertion.
+4. Verified on Windows with Node 24.20.0, pnpm 12.14.0 and Git 2.55.0. Biome lint, TypeScript check, build and 5 Vitest tests passed. Compiled npm sample returned 0 clean, 1 after a protected edit and script failure, 2 on timeout. Repeated timeout produced no delayed file. npm pack --dry-run --ignore-scripts listed six expected files.
+
+Next verify macOS, Linux, Node 22 and additional package managers. Test restricted Windows hosts without PowerShell 7. Investigate streaming large files, schema validation for corrupt snapshots and stronger isolation of baseline data. Script-level comparison cannot distinguish different failures in a continuing failed suite. Review SECURITY.md before running on private repositories.
+Phase 2 audit: 8 tests passed locally after hardening exclusions, Git fallback, baseline validation and retained protections. CI matrix created, not run.
+Browser milestone: optional Chromium, CLI wiring, JSON reporting, fixture integration and 8 browser tests passing before final review.
+
+Phase 3 milestone: visual storage, capture, pixel comparisons, HTML reports and interactions integrated. First five visual tests passed. Added coverage for combined HTTP failures and locking before full verification.
+Before version bump: all 24 tests passed. Compiled CLI detected a synthetic color change and rendered 6 embedded images offline.

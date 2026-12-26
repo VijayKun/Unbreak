@@ -1,0 +1,24 @@
+node_modules/
+dist/
+.unbreak/
+coverage/
+# Local reports, screenshots and browser output
+examples/visual-report.html
+playwright-report/
+test-results/
+*.log
+*.tsbuildinfo
+
+# Local settings and credentials
+.env*
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.kdbx
+credentials*.json
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
