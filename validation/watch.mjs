@@ -1,12 +1,15 @@
 import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as wait } from "node:timers/promises";
 import assert from "node:assert/strict";
 const bin = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
-const sizes = process.argv.slice(2).map(Number);
+const reference =
+	process.argv[2] === "--idle-against" ? resolve(process.argv[3]) : undefined;
+const sizes = process.argv.slice(reference ? 4 : 2).map(Number);
+assert.ok(sizes.every((n) => Number.isSafeInteger(n) && n > 0 && n <= 50000));
 for (const n of sizes.length ? sizes : [100, 1000, 5000, 10000]) {
 	const cwd = mkdtempSync(join(tmpdir(), "watch-bench-"));
 	const put = (p, v) => writeFileSync(join(cwd, p), v);
@@ -20,7 +23,7 @@ for (const n of sizes.length ? sizes : [100, 1000, 5000, 10000]) {
 			put(join(d, String(i)), "a".repeat(1024));
 		}
 		for (const arg of ["init", "snapshot"]) {
-			const p = spawnSync(process.execPath, [bin, arg], {
+			const p = spawnSync(process.execPath, [reference ?? bin, arg], {
 				cwd,
 				encoding: "utf8",
 			});
@@ -37,7 +40,7 @@ for (const n of sizes.length ? sizes : [100, 1000, 5000, 10000]) {
 				[
 					"-r",
 					"./.unbreak/sample.cjs",
-					bin,
+					reference && round === 1 ? reference : bin,
 					"watch",
 					"--debounce",
 					"100",
@@ -75,14 +78,15 @@ for (const n of sizes.length ? sizes : [100, 1000, 5000, 10000]) {
 					Number(m[1]),
 				);
 			const initial = full();
-			await until(() => full().length > initial.length);
+			if (reference) await wait(61000);
+			else await until(() => full().length > initial.length);
 			const [b, after] = await sample();
 			assert.equal(count(), 1);
 			console.log(
 				JSON.stringify({ n, round, startup, idle: b - a, full: full() }),
 			);
 			const timings = [];
-			for (let i = 0; i < 10; i++) {
+			for (let i = 0; i < (reference ? 0 : 10); i++) {
 				await wait(200);
 				const t = performance.now();
 				for (let j = 0; j < 10; j++) put("0/0", String(i * 10 + j));

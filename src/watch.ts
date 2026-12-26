@@ -79,7 +79,9 @@ export async function monitor(
 	});
 	let generation = 0,
 		force = true,
-		deadline = Infinity;
+		deadline = Infinity,
+		sweep = Infinity,
+		idleProbe = false;
 	const changed = new Set<string>();
 	const handles = new Map<string, FSWatcher>();
 	let first = Date.now();
@@ -120,6 +122,7 @@ export async function monitor(
 	};
 	let fallback = false;
 	function invalidate(path?: string) {
+		idleProbe = false;
 		generation++;
 		if (!path || path.endsWith(".gitignore") || changed.size >= 8192)
 			force = true;
@@ -173,10 +176,10 @@ export async function monitor(
 			lost(dir);
 		}
 	}
-	async function scan() {
+	async function scan(idle = false) {
 		validate();
 		const request: Request = {
-			full: force || fallback || Date.now() >= deadline,
+			full: force || fallback || Date.now() >= deadline + (idle ? 15000 : 0),
 			dirty: [...changed],
 		};
 		changed.clear();
@@ -200,6 +203,7 @@ export async function monitor(
 		for (const dir of dirs) attach(dir);
 		if (result.full) {
 			deadline = Date.now() + 15000;
+			sweep = deadline;
 			console.log(
 				"Full reconciliation",
 				result.ms,
@@ -208,6 +212,7 @@ export async function monitor(
 				"files",
 			);
 		}
+		if (idle && !result.full) sweep = deadline + 15000;
 		return result.inventory;
 	}
 	// Include ignored root configuration without reading sensitive file contents.
@@ -247,7 +252,10 @@ export async function monitor(
 		}
 	};
 	const tick = setInterval(() => {
-		if (!dirty && !active && !pending && Date.now() >= deadline) event();
+		if (!dirty && !active && !pending && Date.now() >= sweep) {
+			idleProbe = true;
+			event();
+		}
 	}, 500);
 	const poll = setInterval(() => {
 		if (allowed && reviewed && !paused)
@@ -295,7 +303,9 @@ export async function monitor(
 			dirty = false;
 			try {
 				const before = generation;
-				accept(await scan());
+				const idle = idleProbe;
+				idleProbe = false;
+				accept(await scan(idle));
 				guard();
 				if (
 					before !== generation &&
@@ -306,6 +316,12 @@ export async function monitor(
 				}
 				const key = digest([latest, stamp(".unbreak/config.json"), paused]);
 				if (key === last) continue;
+				// Never publish a changed state from a deferred idle probe.
+				if (idle && Date.now() >= deadline) {
+					force = true;
+					event();
+					continue;
+				}
 				const job = new AbortController();
 				active = job;
 				console.log(

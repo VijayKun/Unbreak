@@ -1,10 +1,10 @@
 # Phase 5.5 development · phase-5-5-inventory
 
-Base 8219bca9a5a0e83e35508646aa58c4f6d0b3b4ca. Phase 4 [completed successfully](https://github.com/VijayKun/Unbreak/actions/runs/51937402678) across all nine jobs. On 2026-12-26 [Phase 5](https://github.com/VijayKun/Unbreak/actions/runs/51939140608) had eight passes and a cancelled macOS Node 26 job. That job was retried. Check the latest run before advancing the version. The [independent trial](docs/independent-trial.md) still needs an actual participant.
+Base 8219bca9a5a0e83e35508646aa58c4f6d0b3b4ca. Phase 4 [completed successfully](https://github.com/VijayKun/Unbreak/actions/runs/51937402678) across all nine jobs. On 2026-12-26 [Phase 5](https://github.com/VijayKun/Unbreak/actions/runs/51939140608) reached nine successes after retrying the cancelled macOS Node 26 job. The [independent trial](docs/independent-trial.md) still needs an actual participant.
 
 - Worker-owned hash inventory, metadata and generation validation, conservative fallback and full reconciliation are active only in watch mode. Core hashing also checks high-resolution identity. Windows worker PATH lookup handles mixed case.
-- Windows Node 24.20.0 passed lint, strict types, build, all 55 tests including the previous 52 and 36/36 controlled application outcomes. The final clean tarball installed, compared actual Vitest failures, generated a prompt and started and stopped watch. No registry publish, tag or merge.
-- The 5,000-file edit target passed. Full scans remain expensive. Preserve reconciliation and independent prompt freshness verification during future optimization. Keep the CLI at 0.4.0 until release gates close.
+- Windows Node 24.20.0 passed lint, strict types, build, all 56 tests including the previous 52. The 36/36 controlled application outcomes matched before the final idle-only change. The final clean tarball installed, compared actual Vitest failures, generated a prompt and started and stopped watch. No registry publish, tag or merge.
+- The [5,000-file edit target](docs/inventory-validation.md) passed at 897.5 ms median and 1,046 ms p95. Matched idle CPU fell, with higher peak RSS. The initial implementation [passed nine hosted jobs](https://github.com/VijayKun/Unbreak/actions/runs/51941394288). Check the final idle-policy commit separately. Full scans remain expensive. Preserve reconciliation and independent prompt freshness verification during future optimization. Keep the CLI at 0.4.0 until release gates close.
 
 # Phase 5 development · phase-5-watch
 

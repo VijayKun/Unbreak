@@ -1,6 +1,8 @@
-# Watch validation
+# Phase 5 watch validation
 
-Windows 10.0.26300, AMD Ryzen 7 7735U, Node 24.20.0. Run `pnpm run build` then `node validation/watch.mjs`. The harness creates disposable Git projects with 1 KiB files in batches of 100 per directory, one .gitignore, no configured scripts or browser and 100 ms debounce and cooldown. Each burst rewrites one file ten times. Latency includes inventory checks, report publication and console observation.
+For the incremental implementation see [Phase 5.5 measurements](inventory-validation.md). The following measurements and harness description are historical.
+
+Windows 10.0.26300, AMD Ryzen 7 7735U, Node 24.20.0. At commit 8219bca, run `pnpm run build` then `node validation/watch.mjs`. The harness creates disposable Git projects with 1 KiB files in batches of 100 per directory, one .gitignore, no configured scripts or browser and 100 ms debounce and cooldown. Each burst rewrites one file ten times. Latency includes inventory checks, report publication and console observation.
 
 | Data files | First report | Idle CPU / wall (ms) | Sampled RSS | Median burst | All five burst times (ms) |
 |---:|---:|---:|---:|---:|---|

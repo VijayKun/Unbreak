@@ -284,3 +284,16 @@ it("cancels a large startup scan without publishing partial results", async () =
 	expect(read(".unbreak/report.json")).toBe(old);
 	expect(read(".unbreak/calls")).toBe("x");
 }, 60000);
+it("recovers a silent missed event on the first idle metadata sweep", async () => {
+	fixture();
+	put(
+		".unbreak/preload.cjs",
+		'require("node:fs").watch=()=>Object.assign(new (require("node:events").EventEmitter)(),{close(){}});require("node:module").syncBuiltinESMExports()',
+	);
+	start();
+	await until(() => count() === 1);
+	put("app.js", "z");
+	await until(() => count() === 2);
+	expect(result().summary.verified).toBe(1);
+	expect(out.split("Full reconciliation").length).toBeGreaterThan(2);
+}, 70000);
