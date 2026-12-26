@@ -31,3 +31,11 @@ Use a trusted installation of Git, Node and the selected package manager. Window
 Trusted scripts can forge reports or change local files. A unique directory, timestamps, file identity checks and a checksum guard against accidents. They cannot authenticate a hostile runner. Temporary JSON may contain sensitive data until cleanup. Inspect .unbreak/run-* after interruptions. Keep .unbreak private and ignored.
 
 Case names and messages become hashes, which may still be guessable. Use non-sensitive scope labels and filenames. The prompt limits evidence to 20 observations and 4,800 bytes of JSON lines, marks omissions and uses constrained fields. Treat even quoted paths as untrusted. Review before sharing. Offline checks cannot detect changes in remote state, excluded files or external services.
+
+## Continuous execution
+
+Watch defaults to file observation. **Trusted source code, tests, package lifecycle hooks and dependencies can execute arbitrary code with your permissions on every check.** Only authorize a controlled working tree. Browser permission is separate. Use disposable read-only services. Watch never invokes agents or executes repair requests.
+
+Execution guards compare metadata for the selected snapshot, Unbreak configuration, Git configuration, package manifests and locks, common tool configuration, root environment files and recognizable literal script entry points. Sensitive environment and package-manager file contents stay excluded. A detected change revokes execution until a reviewed restart.
+
+This cannot prevent races, resolve every shell expansion, track external configuration or validate installed dependencies. An active script may act before cancellation. Process-tree shutdown is best effort, especially with detached descendants. Never authorize repeated execution while untrusted parties can edit the project.

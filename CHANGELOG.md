@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 5 — unreleased development
+
+- Added foreground watch with pinned baselines, coalescing, debounce and cooldown controls.
+- Track new, continuing and resolved regression groups through the existing check and prompt workflow.
+- Gate scripts and browser access separately. Pause execution on trust changes and repeated writes. Cancel active jobs on shutdown.
+
 ## 0.4.0 — unreleased candidate
 
 - Compare opt-in Vitest JSON cases even when total failures and script exits stay constant.

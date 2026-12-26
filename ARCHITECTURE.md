@@ -43,3 +43,9 @@ src/tests/collect.ts dispatches explicit bindings through the Adapter interface 
 compare.ts joins compatible cases by identity. testSuites records normalized inputs, testDeltas the sorted transitions and coverage the comparison counts. groups.ts assigns stable IDs from classification, severity, method, route and case or assertion evidence. Visual components can span viewports. The summary counts observations. Raw findings drive exit status and remain available in JSON.
 
 prompt.ts projects bounded facts from a completed check. The CLI checks the report checksum, CLI version, inventory, configuration, baseline and applicable visual history before rendering. It does not rerun checks or contact a model.
+
+## Foreground monitoring
+
+src/watch.ts subscribes to directories visited by the Git-aware walk and monitors the data directory for baseline and configuration changes. Native events request a debounced scan. A digest of eligible bytes, configuration stamp and pause state suppresses redundant runs. A 15-second reconciliation catches missed events and files in previously empty directories. Hashing scales with total eligible bytes. Synchronous scans can delay signals.
+
+One loop awaits the shared comparison pipeline. Events set a pending flag. A changed inventory at completion discards the result and queues a fresh verification. Only settled comparisons reach the atomic report writer. In-memory group IDs track new and recurring failures. Trust metadata is checked every 500 ms and before script launches. Abort signals reuse timeout tree termination and close active browsers.

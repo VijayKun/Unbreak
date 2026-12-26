@@ -62,6 +62,20 @@ Regression detected
 | 1 | New verified failure or protected change. Invalid CLI syntax may also exit 1. |
 | 2 | Verification incomplete or an operational error occurred. |
 
+## Watch a working tree
+
+After taking a snapshot run one foreground monitor from the same project root.
+
+```sh
+unbreak watch
+# Or, after reviewing the project and its scripts
+unbreak watch --trust --debounce 300 --cooldown 1000
+```
+
+The default compares files and flags omitted checks as incomplete. Trusted scripts execute with your permissions, including changed source and tests. Stop with Ctrl+C or q followed by Enter. Use `unbreak report` or `unbreak prompt` from another terminal after a check finishes.
+
+The startup baseline stays pinned. Review [watch options](docs/configuration.md#watch-mode) and the [security policy](SECURITY.md) before enabling repeated execution.
+
 ## Browser and visual checks
 
 Browser checks are optional. Install Chromium with `unbreak browser install` and start your app separately. Add these settings alongside the existing fields in `.unbreak/config.json`. Adapt the URL, role and selectors to your page.

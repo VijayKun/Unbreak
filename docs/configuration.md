@@ -216,3 +216,23 @@ const id = createHash("sha256").update(JSON.stringify(key)).digest("hex")
 ```
 
 Prompt reads the latest check only. Rerun check after changes or another command that replaces the report. Selectors focus the repair while retaining uncertainty and prior failures as context. Review the omitted count, the full local JSON and any required authorization before following the suggested commands.
+
+## Watch mode
+
+Run `unbreak watch` after init and snapshot. It compares immediately, then watches for changes. It pins the newest baseline at startup unless you pass an ID. Taking another snapshot cannot move that selection. Changing or removing the pinned baseline prevents valid comparisons.
+
+| Option | Effect |
+|---|---|
+| `-b, --baseline <id>` | Pin an explicit snapshot |
+| `--debounce <ms>` | Quiet period after changes, default 300. Sustained changes trigger a scan after the greater of two seconds or this interval |
+| `--cooldown <ms>` | Minimum wait after verification, default 1000 |
+| `--trust` | Allow configured scripts to execute repeatedly |
+| `--browser` | Check the configured running site |
+| `--allow-origin <origin>` | Authorize this exact remote origin with browser mode |
+| `--interact` | Permit reviewed read-only interactions with browser mode |
+
+Both intervals accept whole milliseconds from 0 to 60000. Watch uses the existing script timeout. Visual checks and approvals remain separate commands.
+
+File counts compare to the pinned baseline. Active, new, previously reported and resolved counts track verified finding groups in this session. The first comparison treats all active groups as new. A changed finding identity can close one group and open another. Incomplete checks do not establish recovery for previous script or browser failures. The resolved test count compares to the baseline. After completion use `unbreak report --json` or `unbreak prompt` in another terminal. Avoid concurrent report writers.
+
+Stop with Ctrl+C or q followed by Enter. After a pause, review changes and start a fresh session. Exclude generated output through Git. Three successive runs with mid-check changes pause execution, even when external edits caused them. Server-only changes require a relevant local edit or manual verification.

@@ -50,7 +50,12 @@ export function guardedJSON(file: string, max = 16 * 1024 * 1024) {
 		closeSync(fd);
 	}
 }
-async function collect(c: Config, script: string, b: Binding) {
+async function collect(
+	c: Config,
+	script: string,
+	b: Binding,
+	signal?: AbortSignal,
+) {
 	const root = resolve(".unbreak");
 	if (!lstatSync(root).isDirectory()) throw Error("Unsafe evidence directory");
 	const dir = mkdtempSync(join(root, "run-")),
@@ -78,7 +83,7 @@ async function collect(c: Config, script: string, b: Binding) {
 	};
 	try {
 		const start = Date.now();
-		const result = await run(c, script, file);
+		const result = await run(c, script, file, signal);
 		if (result.state !== "failed" && result.state !== "passed")
 			suite.reason = result.state;
 		else
@@ -114,17 +119,29 @@ async function collect(c: Config, script: string, b: Binding) {
 		}
 	}
 }
-export async function verify(c: Config, trust: boolean) {
+export async function verify(
+	c: Config,
+	trust: boolean,
+	signal?: AbortSignal,
+	guard?: () => void,
+) {
 	if (c.checks.length && !trust)
 		throw Error("Review package scripts and pass --trust to execute them");
 	const results: Result[] = [],
 		testSuites: Suite[] = [];
 	for (const script of c.checks) {
+		guard?.();
+		signal?.throwIfAborted();
 		if (c.testReports && Object.hasOwn(c.testReports, script)) {
-			const { result, suite } = await collect(c, script, c.testReports[script]);
+			const { result, suite } = await collect(
+				c,
+				script,
+				c.testReports[script],
+				signal,
+			);
 			results.push(result);
 			testSuites.push(suite);
-		} else results.push(await run(c, script));
+		} else results.push(await run(c, script, undefined, signal));
 	}
 	return { results, testSuites };
 }

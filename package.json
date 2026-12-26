@@ -17,7 +17,7 @@
 	"scripts": {
 		"build": "tsc",
 		"typecheck": "tsc --noEmit -p tsconfig.test.json",
-		"lint": "biome lint src test validation/run.mjs validation/App.jsx validation/evidence.mjs",
+		"lint": "biome lint src test validation/run.mjs validation/App.jsx validation/evidence.mjs validation/watch.mjs",
 		"test": "pnpm run build && vitest run",
 		"prepack": "pnpm run build"
 	},

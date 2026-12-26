@@ -135,7 +135,7 @@ export function validate(c: Config) {
 		timeoutMs: c.timeoutMs,
 	};
 }
-const skip =
+export const skip =
 	/^(?:\.git|\.unbreak|node_modules|dist|build|out|coverage|target|vendor|\.next|\.nuxt|\.cache|\.turbo|\.venv|__pycache__|\.ssh|\.aws|\.gnupg|\.npmrc|\.yarnrc.*|\.netrc|\.pypirc|\.gitconfig|\.docker|\.kube|\.env.*|.*\.env\..*|\.yarn|\.pnpm-store|\.git-credentials|auth\.json|\.htpasswd|\.config|\.npm|\.azure|\.gcloud|\.envrc|\.tokens?|id_(?:rsa|dsa|ed25519|ecdsa).*|.*(?:secret|credential|password|token[s]?\.(?:json|txt|yaml|yml)|private[-_]?key).*|.*\.(?:pem|key|crt|p12|pfx|ppk|der|kdbx|jks|env|log|keystore))$/i;
 function gitMetadata() {
 	let current = process.cwd();
@@ -186,7 +186,7 @@ function hashFile(path: string, buffer: Buffer) {
 		closeSync(fd);
 	}
 }
-export function files() {
+export function files(visit?: (dir: string) => void) {
 	const buffer = Buffer.allocUnsafe(128 * 1024);
 	const entries: [string, string][] = [];
 	const tracked = git("rev-parse", "--is-inside-work-tree")?.trim() === "true";
@@ -216,6 +216,7 @@ export function files() {
 		}
 	}
 	function walk(dir: string) {
+		visit?.(dir || ".");
 		for (const e of readdirSync(dir || ".", { withFileTypes: true })) {
 			if (!tracked && (e.name === ".git" || e.name === ".gitignore"))
 				throw Error("Git unavailable for nested project");
@@ -261,7 +262,9 @@ export async function run(
 	c: Config,
 	script: string,
 	reportPath?: string,
+	signal?: AbortSignal,
 ): Promise<Result> {
+	signal?.throwIfAborted();
 	if (!manifest().scripts.includes(script))
 		return { script, code: null, state: "missing" };
 	return new Promise((resolve) => {
@@ -282,7 +285,8 @@ export async function run(
 			detached: !win,
 		});
 		let expired = false;
-		const timer = setTimeout(() => {
+		const terminate = () => {
+			if (expired) return;
 			expired = true;
 			if (child.pid) {
 				if (win) {
@@ -314,13 +318,17 @@ export async function run(
 					} catch {}
 				child.kill();
 			}
-		}, c.timeoutMs);
+		};
+		const timer = setTimeout(terminate, c.timeoutMs);
+		signal?.addEventListener("abort", terminate, { once: true });
 		child.once("error", () => {
 			clearTimeout(timer);
+			signal?.removeEventListener("abort", terminate);
 			resolve({ script, code: null, state: "error" });
 		});
 		child.once("close", (code) => {
 			clearTimeout(timer);
+			signal?.removeEventListener("abort", terminate);
 			resolve({
 				script,
 				code,

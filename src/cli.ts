@@ -191,7 +191,7 @@ cli
 		console.log(c.protected.join("\n") || "No protected paths");
 	});
 const trust = "Run reviewed project scripts with your user permissions";
-function finish(r: Report, structured: boolean) {
+function finish(r: Report, structured: boolean, quiet = false) {
 	directory();
 	group(r);
 	if (r.context) {
@@ -201,6 +201,7 @@ function finish(r: Report, structured: boolean) {
 	const tmp = `${dir}/${randomUUID()}.tmp`;
 	writeFileSync(tmp, json(r), { flag: "wx", mode: 0o600 });
 	renameSync(tmp, `${dir}/report.json`);
+	if (quiet) return;
 	display(r, structured);
 	process.exitCode = r.exitCode;
 }
@@ -452,9 +453,12 @@ verification("snapshot")
 			{ flag: "wx", mode: 0o600 },
 		);
 		try {
-			const destination=`${dir}/${id}.json`;if(lstatSync(destination,{throwIfNoEntry:false}))throw Error("Baseline already exists");renameSync(tmp,destination);
+			const destination = `${dir}/${id}.json`;
+			if (lstatSync(destination, { throwIfNoEntry: false }))
+				throw Error("Baseline already exists");
+			renameSync(tmp, destination);
 		} finally {
-			if(lstatSync(tmp,{throwIfNoEntry:false}))unlinkSync(tmp);
+			if (lstatSync(tmp, { throwIfNoEntry: false })) unlinkSync(tmp);
 		}
 		finish(r, o.json);
 	});
@@ -488,135 +492,208 @@ verification("check")
 	.description("Compare files, scripts and optional browser checks")
 	.option("-b, --baseline <id>", "Snapshot ID from status, defaults to newest")
 	.action(async (o) => {
-		const c = settings(),
-			b = baseline(o.baseline);
-		if (!b)
-			throw Error(
-				"No baseline. Run unbreak snapshot first. Review configured scripts before using --trust.",
-			);
-		if (o.browser || o.visual) authorize(site(c), o.allowOrigin);
-		const r = report("check", b.id);
-		const inventory = files();
-		r.context = {
-			version: cli.version() ?? "",
-			run: randomUUID(),
-			inventory: digest(inventory),
-			configuration: digest(c),
-			baselineHash: digest(b),
-			interaction: !!o.interact,
-			remote: !!o.allowOrigin,
+		finish(await comparison(o), o.json);
+	});
+import { monitor, interval, type Session } from "./watch.js";
+cli
+	.command("watch")
+	.description("Monitor files against a fixed baseline until Ctrl+C")
+	.option("-b, --baseline <id>", "Pin this baseline instead of the newest")
+	.option("--debounce <ms>", "Quiet period", interval, 300)
+	.option("--cooldown <ms>", "Minimum wait after verification", interval, 1000)
+	.option("--trust", trust)
+	.option("--browser", "Include configured browser checks")
+	.option("--interact", "Authorize configured read-only interactions")
+	.option("--allow-origin <origin>", "Authorize this exact remote origin")
+	.action(async (o) => {
+		settings();
+		if (!o.browser && (o.interact || o.allowOrigin))
+			throw Error("Use --browser for browser permissions");
+		const b = baseline(o.baseline);
+		if (!b) throw Error("No baseline. Run unbreak snapshot first.");
+		const pinned = digest(b);
+		const validate = () => {
+			directory();
+			if (digest(baseline(b.id)) !== pinned)
+				throw Error("Pinned baseline changed");
 		};
-		r.changes = compare(b.files, inventory, [...b.patterns, ...c.protected]);
-		for (const d of r.changes)
-			if (d.protected)
-				add(
-					r,
-					d.path,
-					"protected file",
-					"unchanged",
-					d.kind,
-					"SHA-256 file inventory",
-				);
-		if (b.manager !== c.manager && b.results.length)
+		await monitor(
+			o,
+			b.id,
+			validate,
+			(session) =>
+				comparison(
+					{
+						...o,
+						baseline: b.id,
+						trust: session.authorized && o.trust,
+						browser: session.authorized && o.browser,
+						interact: session.authorized && o.interact,
+					},
+					session,
+				),
+			(r) => finish(r, false, true),
+		);
+	});
+async function comparison(
+	o: {
+		baseline?: string;
+		browser?: boolean;
+		visual?: boolean;
+		trust?: boolean;
+		interact?: boolean;
+		allowOrigin?: string;
+		name?: string;
+		revision?: string;
+	},
+	session?: Session,
+) {
+	const c = settings(),
+		b = baseline(o.baseline);
+	if (!b)
+		throw Error(
+			"No baseline. Run unbreak snapshot first. Review configured scripts before using --trust.",
+		);
+	if (o.browser || o.visual) authorize(site(c), o.allowOrigin);
+	const r = report("check", b.id);
+	const inventory = session?.inventory ?? files();
+	r.context = {
+		version: cli.version() ?? "",
+		run: randomUUID(),
+		inventory: digest(inventory),
+		configuration: digest(c),
+		baselineHash: digest(b),
+		interaction: !!o.interact,
+		remote: !!o.allowOrigin,
+	};
+	r.changes = compare(b.files, inventory, [...b.patterns, ...c.protected]);
+	for (const d of r.changes)
+		if (d.protected)
 			add(
 				r,
-				config,
-				"script runner",
-				b.manager,
-				c.manager,
-				"Package manager changed",
-				"unverified",
+				d.path,
+				"protected file",
+				"unchanged",
+				d.kind,
+				"SHA-256 file inventory",
 			);
-		if (b.patterns.some((p) => !c.protected.includes(p)))
-			add(
-				r,
-				config,
-				"protection",
-				"original rules",
-				"removed",
-				"configuration comparison",
-				"unverified",
-			);
-		for (const old of b.results)
-			if (!c.checks.includes(old.script))
-				add(
-					r,
-					"package.json",
-					old.script,
-					"configured",
-					"removed",
-					"script list",
-					"unverified",
-				);
-		Object.assign(r, await verify(c, o.trust));
-		const handled = compareTests(r, b);
-		for (const x of r.results) {
-			if (x.state === "passed" || handled.has(x.script)) continue;
-			const old =
-				b.manager === c.manager
-					? b.results.find((y) => y.script === x.script)
-					: undefined;
-			const label =
-				x.state === "failed" && old?.state === "passed"
-					? "verified"
-					: x.state === "failed" && old?.state === "failed"
-						? "pre-existing"
-						: "unverified";
+	if (b.manager !== c.manager && b.results.length)
+		add(
+			r,
+			config,
+			"script runner",
+			b.manager,
+			c.manager,
+			"Package manager changed",
+			"unverified",
+		);
+	if (b.patterns.some((p) => !c.protected.includes(p)))
+		add(
+			r,
+			config,
+			"protection",
+			"original rules",
+			"removed",
+			"configuration comparison",
+			"unverified",
+		);
+	for (const old of b.results)
+		if (!c.checks.includes(old.script))
 			add(
 				r,
 				"package.json",
-				x.script,
-				"exit 0",
-				label === "verified"
-					? `NEW FAILURE exit ${x.code}`
-					: label === "pre-existing"
-						? `pre-existing failure exit ${x.code}`
-						: x.state,
-				`baseline exit ${old?.code ?? "unknown"}`,
-				label,
-			);
-		}
-		const persist = o.visual
-			? await visual(
-					r,
-					site(c),
-					c.visual,
-					{ ...o, name: o.name ?? b.visual },
-					false,
-					o.browser,
-				)
-			: undefined;
-		if (b.visual && !o.visual)
-			add(
-				r,
-				config,
-				"visual coverage",
-				"visual comparison",
-				"omitted",
-				"--visual missing",
+				old.script,
+				"configured",
+				"removed",
+				"script list",
 				"unverified",
 			);
-		if (o.browser) {
-			r.browser ??= await capture(site(c), o.allowOrigin, false, {
-				interact: o.interact,
-			});
-			assess(r, b.browser);
-		} else if (b.browser || (!r.results.length && !o.visual))
-			add(
+	if (session && !o.trust && c.checks.length) {
+		add(
+			r,
+			config,
+			"coverage",
+			"reviewed scripts",
+			"not run",
+			"Execution disabled or paused",
+			"unverified",
+		);
+	} else
+		Object.assign(
+			r,
+			await verify(c, !!o.trust, session?.signal, session?.guard),
+		);
+	session?.guard();
+	session?.signal.throwIfAborted();
+	const handled = compareTests(r, b);
+	for (const x of r.results) {
+		if (x.state === "passed" || handled.has(x.script)) continue;
+		const old =
+			b.manager === c.manager
+				? b.results.find((y) => y.script === x.script)
+				: undefined;
+		const label =
+			x.state === "failed" && old?.state === "passed"
+				? "verified"
+				: x.state === "failed" && old?.state === "failed"
+					? "pre-existing"
+					: "unverified";
+		add(
+			r,
+			"package.json",
+			x.script,
+			"exit 0",
+			label === "verified"
+				? `NEW FAILURE exit ${x.code}`
+				: label === "pre-existing"
+					? `pre-existing failure exit ${x.code}`
+					: x.state,
+			`baseline exit ${old?.code ?? "unknown"}`,
+			label,
+		);
+	}
+	const persist = o.visual
+		? await visual(
 				r,
-				config,
-				"coverage",
-				"verification checks",
-				"not run",
-				"no scripts or browser scope omitted",
-				"unverified",
-			);
-		if (r.visual) r.context.visualRevision = r.visual.base;
-		group(r);
-		r.checksum = digest(r);
-		persist?.();
-		finish(r, o.json);
-	});
+				site(c),
+				c.visual,
+				{ ...o, name: o.name ?? b.visual },
+				false,
+				!!o.browser,
+			)
+		: undefined;
+	if (b.visual && !o.visual)
+		add(
+			r,
+			config,
+			"visual coverage",
+			"visual comparison",
+			"omitted",
+			"--visual missing",
+			"unverified",
+		);
+	if (o.browser) {
+		r.browser ??= await capture(site(c), o.allowOrigin, false, {
+			interact: o.interact,
+			signal: session?.signal,
+		});
+		assess(r, b.browser);
+	} else if (b.browser || (!r.results.length && !o.visual))
+		add(
+			r,
+			config,
+			"coverage",
+			"verification checks",
+			"not run",
+			"no scripts or browser scope omitted",
+			"unverified",
+		);
+	if (r.visual) r.context.visualRevision = r.visual.base;
+	group(r);
+	r.checksum = digest(r);
+	persist?.();
+	return r;
+}
 let lock = ".unbreak/visual.lock";
 const owner = randomUUID();
 let locked = false;

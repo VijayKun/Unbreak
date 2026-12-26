@@ -1,3 +1,13 @@
+# Phase 5 development · phase-5-watch
+
+Started from [a1ef8f9](https://github.com/VijayKun/Unbreak/commit/a1ef8f975f7806354889e0e6fdef615312d6992f). On 2026-12-26 the [Phase 4 matrix](https://github.com/VijayKun/Unbreak/actions/runs/51937402678) showed eight successes, including macOS Node 26. macOS Node 24 was queued at this check. See [follow-up measurements](docs/phase-4-validation.md). The independent trial has [instructions](docs/independent-trial.md) and no participant result. Keep main unchanged until the agreed gates close.
+
+## Watch implementation
+
+- Shared comparison, foreground directory monitoring, stable report publication, pinned baseline and session group tracking. Browser checks are opt-in. Visual verification remains manual.
+- Abortable script and browser work, startup trust metadata, automatic pause on changes, repeated-write limit and periodic reconciliation. See [security limits](SECURITY.md).
+- Windows Node 24.20.0 passed lint, strict type checking, production build and all 52 tests, including the original 45. The three real application fixtures matched 36/36 expected results. A clean development tarball installed and ran the Vitest swap and local prompt. Recheck the exact branch SHA in Actions before any version change. No publication or release.
+
 # Unbreak v0.4.0 candidate
 
 Unreleased. On 2026-12-26 the [alpha workflow](https://github.com/VijayKun/Unbreak/actions/runs/51896323432) for bf94631d47b11908e39c9669a71a6f7347af74b1 finished with success on Windows, macOS and Ubuntu for Node 22, 24 and 26 after the final retry. Local Phase 4 work overlapped the retry. Check the candidate SHA separately in Actions.
@@ -78,3 +88,5 @@ Browser milestone: optional Chromium, CLI wiring, JSON reporting, fixture integr
 Phase 3 milestone: visual storage, capture, pixel comparisons, HTML reports and interactions integrated. First five visual tests passed. Added coverage for combined HTTP failures and locking before full verification.
 Before version bump: all 24 tests passed. Compiled CLI detected a synthetic color change and rendered 6 embedded images offline.
 Phase 3.5 audit milestone. Confirmed the starting remote commit, inspected CLI, browser, visual, report, storage and tests. Added bounded hashing, safe executable resolution on Windows, exclusive configuration writers, browser response disposal and delayed control checks. Production dependency audit reported no known vulnerabilities. Framework validation is isolated in validation/.
+
+See [watch measurements](docs/watch-validation.md). Median burst latency reached 8.42 seconds on the large fixture. Prioritize scan cost before larger rollouts.

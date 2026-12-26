@@ -16,3 +16,7 @@ See the [Phase 4 engineering specification](docs/phase-4.md) for the comparison 
 4. Require an independent, unaided installation and usage trial before considering npm publication.
 
 Dashboard work is deferred. Larger-project performance, browser calibration and externally retained baselines remain future work.
+
+## Phase 5 development
+
+Foreground monitoring adds pinned snapshots, serialized checks, execution pauses and reuse of local corrective prompts. Verify the hosted matrix before bumping the version. Follow up on large-tree scan cost, network filesystems and the [independent trial](docs/independent-trial.md).

@@ -19,3 +19,9 @@ The [existing application matrix](validation.md) was rerun with `node validation
 ## Package
 
 The 0.3.0 archive measured 26,536 bytes compressed and 84,308 unpacked. The 0.4.0 candidate measured 35,018 and 115,287 respectively (+8,482 and +30,979). Its 18 entries comprised compiled modules, manifest, README, security policy and license. Installation into a fresh npm project with lifecycle scripts disabled succeeded. The installed binary compared two real Vitest runs with one failure each and emitted one verified regression, one resolution and a JSON prompt. This automated smoke test does not satisfy the independent developer trial.
+
+## Final candidate follow-up
+
+On Windows Node 24.20.0 the five-pair follow-up on a1ef8f9 used the same alpha comparator and synthetic inputs. The 100 / 1,000 / 10,000 case median times in ms were 1586 / 1584 / 1612 for alpha, 1612 / 1613 / 1642 with evidence off and 1787 / 1693 / 2092 with evidence on. The disabled increase was below 2% in each set. At 10,000 cases parsing took 84.89 ms, comparison took 13.67 ms and peak CLI RSS increased from 52,380 to 88,312 KiB. The 16 MiB plus one byte rejection took 0.060 ms median. These observations meet the proposed local targets on this workstation. Dedicated-hardware replication remains outstanding.
+
+Use the [independent task sheet](independent-trial.md) for separate human verification. The automated package trial is insufficient for this gate.
