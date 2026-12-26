@@ -172,3 +172,51 @@ it("refuses a symlinked data directory", () => {
 		rmSync(outside, { recursive: true, force: true, maxRetries: 10 });
 	}
 }, 30000);
+it("revokes execution when a Git-ignored script entry point changes", async () => {
+	const dir = mkdtempSync(join(tmpdir(), "mcp-entry-")),
+		bin = resolve("dist/cli.js");
+	const run = (...args: string[]) =>
+		spawnSync(process.execPath, [bin, ...args], {
+			cwd: dir,
+			encoding: "utf8",
+			timeout: 20000,
+		});
+	const client = new Client({ name: "fixture", version: "1" });
+	try {
+		expect(spawnSync("git", ["init", "-q"], { cwd: dir }).status).toBe(0);
+		writeFileSync(join(dir, ".gitignore"), ".unbreak/\nrunner.cjs\n");
+		writeFileSync(join(dir, "runner.cjs"), "process.exit(0)");
+		writeFileSync(
+			join(dir, "package.json"),
+			JSON.stringify({ scripts: { test: "node runner.cjs" } }),
+		);
+		expect(run("init").status).toBe(0);
+		expect(run("snapshot", "--trust").status).toBe(0);
+		await client.connect(
+			new StdioClientTransport({
+				command: process.execPath,
+				args: [bin, "mcp", "--root", dir, "--trust"],
+				stderr: "pipe",
+			}),
+		);
+		expect(
+			(await client.callTool({ name: "verify", arguments: {} })).isError,
+		).not.toBe(true);
+		writeFileSync(join(dir, "runner.cjs"), "process.exit(1)");
+		expect(
+			(await client.callTool({ name: "verify", arguments: {} })).isError,
+		).toBe(true);
+		expect(
+			(await client.callTool({ name: "status", arguments: {} }))
+				.structuredContent,
+		).toMatchObject({ authorizationRevoked: true });
+	} finally {
+		await client.close();
+		rmSync(dir, {
+			recursive: true,
+			force: true,
+			maxRetries: 30,
+			retryDelay: 250,
+		});
+	}
+}, 60000);

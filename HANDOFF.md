@@ -1,8 +1,8 @@
 # Phase 7 release candidate
 
-Started from 897b2937ca48842e13a664bd1ccd7892d49a39f8 on phase-6-mcp. The candidate remains version 0.4.0 until acceptance gates close. Windows Node 24.20.0 passed lint, strict types, build, 59 tests and 36 controlled outcomes. Clean source installation with an isolated npm link prefix passed. Fresh tarball installs with and without optional dependencies behaved as documented. Production and full dependency audits reported no known advisories. Production licenses reported MIT and ISC. See [beta evidence](docs/beta-validation.md), including the scope of the real Codex test and dependency review.
+Started from 897b2937ca48842e13a664bd1ccd7892d49a39f8 on phase-6-mcp. The candidate remains version 0.4.0 until acceptance gates close. Windows Node 24.20.0 passed lint, strict types, build, 60 tests and 36 controlled outcomes. Clean source installation with an isolated npm link prefix passed. Fresh tarball installs with and without optional dependencies behaved as documented. Production and full dependency audits reported no known advisories. Production licenses reported MIT and ISC. See [beta evidence](docs/beta-validation.md), including the scope of the real Codex test and dependency review.
 
-MCP authorization now remains revoked for the server session after reviewed trust inputs change. Inventory output is sorted to avoid serialization-order differences. The original intermittent stale watch prompt remains unproven. An independent developer trial and final hosted matrix remain release gates. Do not publish, tag or merge while they remain open.
+The Phase 6 hosted workflow completed all nine jobs after retries. MCP authorization now remains revoked for the server session after reviewed trust inputs change. Inventory output is sorted to avoid serialization-order differences. The original intermittent stale watch prompt remains unproven. An independent developer trial and final hosted matrix remain release gates. Do not publish, tag or merge while they remain open.
 
 # Phase 6 development · phase-6-mcp
 

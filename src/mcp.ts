@@ -86,6 +86,29 @@ export async function serve(options: Options, api: API) {
 			([path]) =>
 				sensitive.test(path.split("/").at(-1) ?? "") || entrypoints.has(path),
 		);
+		const entryMetadata = [...entrypoints].sort().map((path) => {
+			let parent = "";
+			const segments = path.split("/");
+			for (const segment of segments.slice(0, -1)) {
+				parent += parent ? `/${segment}` : segment;
+				const part = lstatSync(parent, { throwIfNoEntry: false });
+				if (!part?.isDirectory()) throw Error("Unsafe script entrypoint");
+			}
+			const s = lstatSync(path, { bigint: true, throwIfNoEntry: false });
+			if (s && !s.isFile()) throw Error("Unsafe script entrypoint");
+			return [
+				path,
+				s
+					? [
+							String(s.dev),
+							String(s.ino),
+							String(s.size),
+							String(s.mtimeNs),
+							String(s.ctimeNs),
+						]
+					: null,
+			];
+		});
 		const rootEntries = readdirSync(".")
 			.filter((name) => sensitive.test(name))
 			.sort()
@@ -107,6 +130,7 @@ export async function serve(options: Options, api: API) {
 		return digest([
 			api.settings(),
 			entries,
+			entryMetadata,
 			rootEntries,
 			gitConfig
 				? [
