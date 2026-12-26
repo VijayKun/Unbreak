@@ -1,6 +1,6 @@
 {
 	"name": "unbreak",
-	"version": "0.3.0",
+	"version": "0.4.0",
 	"description": "Build more. Break less. Local regression checks for AI-assisted development.",
 	"license": "MIT",
 	"type": "module",
@@ -17,7 +17,7 @@
 	"scripts": {
 		"build": "tsc",
 		"typecheck": "tsc --noEmit -p tsconfig.test.json",
-		"lint": "biome lint src test validation/run.mjs validation/App.jsx",
+		"lint": "biome lint src test validation/run.mjs validation/App.jsx validation/evidence.mjs",
 		"test": "pnpm run build && vitest run",
 		"prepack": "pnpm run build"
 	},

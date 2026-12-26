@@ -1,4 +1,14 @@
-# Unbreak v0.3.0 alpha • validation handoff
+# Unbreak v0.4.0 candidate
+
+Unreleased. On 2026-12-26 the [alpha workflow](https://github.com/VijayKun/Unbreak/actions/runs/51896323432) for bf94631d47b11908e39c9669a71a6f7347af74b1 finished with success on Windows, macOS and Ubuntu for Node 22, 24 and 26 after the final retry. Local Phase 4 work overlapped the retry. Check the candidate SHA separately in Actions.
+
+## Phase 4.1 through 4.5
+
+- Implemented explicit Vitest JSON bindings, normalized comparison, grouped findings and local prompt generation. See [configuration](docs/configuration.md#individual-vitest-cases) and [benchmarks](docs/phase-4-validation.md).
+- Windows Node 24.20.0 passed lint, strict type checking, build, 44 tests including the original 28, and the 36 application outcomes. After the local gates, bumped to 0.4.0 and repeated lint, type checking, build, tests and packaging. The installed candidate identified one new and one resolved failure with equal Vitest exits and generated a prompt.
+- Check hosted results and repeat the [unaided onboarding trial](docs/phase-4.md) before considering publication. No independent trial yet. Retest the disabled performance budget on dedicated hardware. Other test runners retain script-level checks.
+
+## Historical alpha notes
 
 Unreleased. No registry publication or release tag. Phase 3.5 started on main at d2b6376. The local runtime still reports 0.3.0.
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 — unreleased candidate
+
+- Compare opt-in Vitest JSON cases even when total failures and script exits stay constant.
+- Retain legacy script comparisons and surface coverage gaps, changed failures and resolutions.
+- Group findings in JSON, terminal and offline HTML. Generate bounded local repair requests with `unbreak prompt`.
+
 ## 0.3.0 — alpha, unreleased
 
 ### Validation and hardening

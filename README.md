@@ -1,6 +1,6 @@
 # Unbreak
 
-**Build more. Break less.**　·　v0.3.0 alpha
+**Build more. Break less.**　·　v0.4.0 unreleased candidate
 
 [![Verification](https://github.com/VijayKun/Unbreak/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/VijayKun/Unbreak/actions/workflows/ci.yml)
 [Configuration](docs/configuration.md)　·　[Validation results](docs/validation.md)　·　[Security](SECURITY.md)　·　[MIT](LICENSE)
@@ -112,9 +112,23 @@ node validation/run.mjs static --example
 | Layer | Evidence and limits |
 |---|---|
 | Files | SHA-256 of working bytes, including uncommitted edits. Protected paths and globs flag changes without reverting them. Ignored files, links and sensitive-name exclusions limit coverage. |
-| Scripts | Compares package-script exits, including pre-existing failures. A failure inside an already failing suite can go unnoticed. |
+| Scripts | Compares package-script exits, including pre-existing failures. Enable Vitest JSON for individual cases. Other runners provide exit evidence only. |
 | Browser | Configured HTTP routes, API GETs, required controls, links, native form validity, console and exception evidence. Explicit read-only interactions require `--interact`. Late hydration and blocked external resources can affect results. |
 | Visual | Viewport, full-page and component comparisons with configurable tolerances. Fonts, OS and motion can affect results. Mobile means viewport size only. |
+
+## When the suite already fails
+
+If one test recovers while another breaks, the exit code and failure count can stay identical. [Configure Vitest JSON](docs/configuration.md#individual-vitest-cases) before the snapshot to see both transitions. Review the grouped findings and use the ID printed beside a group to focus a repair request.
+
+```sh
+unbreak snapshot --trust
+# Make changes
+unbreak check --trust
+unbreak prompt
+unbreak prompt --group <id> --json
+```
+
+Prompts are generated locally for review. They preserve uncertainty and existing failures. No repair is executed. See the [candidate measurements](docs/phase-4-validation.md).
 
 ## Privacy and trust
 
@@ -126,6 +140,6 @@ Remote checks require `--allow-origin` with the exact reviewed origin. Request f
 
 After building and installing Chromium, run `pnpm run lint`, `pnpm run typecheck`, `pnpm test` and `pnpm run build`. See [Contributing](CONTRIBUTING.md) for fixture conventions and [validation](docs/validation.md) for reproducible measurements.
 
-Next priorities include test-level comparison and more reliable readiness and visual calibration. See the [roadmap](ROADMAP.md) and [architecture](ARCHITECTURE.md).
+Next priorities include independent onboarding and browser calibration. See the [roadmap](ROADMAP.md) and [architecture](ARCHITECTURE.md).
 
 Licensed under the [MIT License](LICENSE).

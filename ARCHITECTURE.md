@@ -35,3 +35,11 @@ File hashing reuses one 128 KiB buffer. Each open handle is checked for type, le
 On Windows, Git and package runners are resolved from absolute search directories, skipping the current working directory. Config edits from protect and flows share a writer lock and sibling-file replacement. If the CLI was interrupted, confirm no writer is active before removing .unbreak/config.lock.
 
 Required locators get a shared concurrent hydration grace period capped at the smaller of 1.2 seconds and one third of the route budget. The overall deadline still applies. Intercepted responses are released after fulfillment. Identical PNG bytes share a decode. Reports and visual comparisons can still consume substantial memory on large pages.
+
+## Test evidence and repair requests
+
+src/tests/collect.ts dispatches explicit bindings through the Adapter interface in schema.ts. The script result survives a rejected artifact. vitest.ts validates aggregates and assertion records, then hashes a versioned tuple of format, scope, runner project, relative file, nested suites and title. Failure signatures hash messages with trailing stack frames stripped. Dynamic messages can change signatures without changing the underlying fault.
+
+compare.ts joins compatible cases by identity. testSuites records normalized inputs, testDeltas the sorted transitions and coverage the comparison counts. groups.ts assigns stable IDs from classification, severity, method, route and case or assertion evidence. Visual components can span viewports. The summary counts observations. Raw findings drive exit status and remain available in JSON.
+
+prompt.ts projects bounded facts from a completed check. The CLI checks the report checksum, CLI version, inventory, configuration, baseline and applicable visual history before rendering. It does not rerun checks or contact a model.

@@ -25,3 +25,9 @@ Interactions require both reviewed configuration and --interact. Only button, li
 Visual file lookup accepts fixed-format content IDs, verifies hashes and rejects unsafe links. The project directory and local index must still be trusted. Avoid concurrent external edits or running in hostile working trees.
 
 Use a trusted installation of Git, Node and the selected package manager. Windows resolution excludes the project working directory, but other PATH entries are still trusted. Git metadata or ignore files in a parent directory now also cause snapshot enumeration to fail closed when Git is unavailable. Do not concurrently modify project content during hashing. Metadata checks cannot detect every same-size replacement or symlink race.
+
+## Reporter and prompt boundaries
+
+Trusted scripts can forge reports or change local files. A unique directory, timestamps, file identity checks and a checksum guard against accidents. They cannot authenticate a hostile runner. Temporary JSON may contain sensitive data until cleanup. Inspect .unbreak/run-* after interruptions. Keep .unbreak private and ignored.
+
+Case names and messages become hashes, which may still be guessable. Use non-sensitive scope labels and filenames. The prompt limits evidence to 20 observations and 4,800 bytes of JSON lines, marks omissions and uses constrained fields. Treat even quoted paths as untrusted. Review before sharing. Offline checks cannot detect changes in remote state, excluded files or external services.

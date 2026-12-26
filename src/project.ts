@@ -1,3 +1,4 @@
+import { validateBindings, type Binding } from "./tests/schema.js";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { delimiter, resolve, isAbsolute, dirname } from "node:path";
@@ -92,6 +93,7 @@ export function manifest() {
 
 import type { Site } from "./browser.js";
 export type Config = {
+	testReports?: Record<string, Binding>;
 	visual?: import("./visual.js").Visual;
 	browser?: Site;
 	manager: string;
@@ -124,6 +126,7 @@ export function validate(c: Config) {
 	)
 		throw Error("Invalid configuration");
 	return {
+		testReports: validateBindings(c.testReports, c.checks),
 		visual: c.visual,
 		browser: c.browser,
 		manager: c.manager,
@@ -254,7 +257,11 @@ export type Result = {
 	code: number | null;
 	state: "missing" | "timeout" | "error" | "passed" | "failed";
 };
-export async function run(c: Config, script: string): Promise<Result> {
+export async function run(
+	c: Config,
+	script: string,
+	reportPath?: string,
+): Promise<Result> {
 	if (!manifest().scripts.includes(script))
 		return { script, code: null, state: "missing" };
 	return new Promise((resolve) => {
@@ -264,7 +271,12 @@ export async function run(c: Config, script: string): Promise<Result> {
 			resolve({ script, state: "error", code: null });
 			return;
 		}
+		const env = { ...process.env };
+		for (const key of Object.keys(env))
+			if (key.toUpperCase() === "UNBREAK_TEST_REPORT") delete env[key];
+		if (reportPath) env.UNBREAK_TEST_REPORT = reportPath;
 		const child = spawn(bin, ["run", script], {
+			env,
 			stdio: "ignore",
 			windowsHide: true,
 			detached: !win,

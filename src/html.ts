@@ -1,3 +1,4 @@
+import { group } from "./groups.js";
 import { basename } from "node:path";
 import { decode } from "./pixels.js";
 import type { Report } from "./report.js";
@@ -17,6 +18,7 @@ function figure(label: string, id?: string) {
 	return `<figure><figcaption>${label}</figcaption><img alt="${label}" src="data:image/png;base64,${bytes.toString("base64")}"></figure>`;
 }
 export function html(r: Report) {
+	const groups = group(r);
 	const e = escapeHTML,
 		items = r.visual?.items ?? [];
 	return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>Unbreak • Verification</title>
@@ -27,9 +29,11 @@ summary{cursor:pointer;font-weight:600}.grid{display:grid;grid-template-columns:
 </style>
 <header><strong>Unbreak</strong>　 /　 ${e(r.command)}<h1>${e(basename(process.cwd()))}</h1><small>${e(r.time)} · Exit ${e(r.exitCode)} · ${e(r.baseline ?? r.visual?.name ?? "Local verification")}</small></header>
 <div class="grid"><article><b>${r.findings.filter((f) => f.classification === "verified").length}</b>Verified failures</article><article><b>${r.findings.filter((f) => f.classification === "unverified").length}</b>Incomplete checks</article><article><b>${items.filter((i) => i.review).length} / ${items.length}</b>Images needing review</article></div>
-<section><h2>Verification</h2>${r.results.map((s) => e(`${s.script} · ${s.state} · ${s.code}`)).join("<br>")}
+<section><h2>Finding groups</h2>${groups.map((g) => `<div>${e(g.id)} · ${e(g.severity)} · ${e(g.classification)} · ${e(g.method)} × ${e(g.count)}</div>`).join("")}
+${r.coverage ? `<p>Test coverage · ${e(JSON.stringify(r.coverage))}</p>` : ""}
+<h2>Verification</h2>${r.results.map((s) => e(`${s.script} · ${s.state} · ${s.code}`)).join("<br>")}
 ${r.browser?.pages.map((p) => `<div>${e(`${p.path} · HTTP ${p.status}`)}</div>`).join("") ?? ""}
-${r.findings.map((f) => `<details><summary>${e(f.severity)} · ${e(f.classification)} · ${e(f.route)} · ${e(f.method)}</summary><p>Expected　${e(f.expected)}<br>Observed　${e(f.actual)}</p><small>${e(f.evidence)}</small></details>`).join("") || "<p>No findings recorded.</p>"}</section>
+${r.findings.map((f) => `<details><summary>${e(f.severity)} · ${e(f.classification)} · ${e(f.route)} · ${e(f.method)}</summary><small>Group ${e(f.groupId)} · Finding ${e(f.id)}</small><p>Expected　${e(f.expected)}<br>Observed　${e(f.actual)}</p><small>${e(f.evidence)}</small></details>`).join("") || "<p>No findings recorded.</p>"}</section>
 <h2>Visual comparisons</h2>${items
 		.map(
 			(
