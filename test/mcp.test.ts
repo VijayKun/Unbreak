@@ -102,6 +102,12 @@ it("serves bounded inspection over real MCP stdio and rejects unauthorized execu
 				approved.callTool({ name: "verify", arguments: {} }),
 			]);
 			expect([first, second].filter((x) => x.isError).length).toBe(1);
+			writeFileSync(
+				join(dir, "package.json"),
+				JSON.stringify({
+					scripts: { test: 'node -e "setTimeout(()=>{},5000)"' },
+				}),
+			);
 			const ctl = new AbortController();
 			const pending = approved.callTool(
 				{ name: "verify", arguments: {} },
