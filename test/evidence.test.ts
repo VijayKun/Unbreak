@@ -10,7 +10,7 @@ import {
 } from "node:fs";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
-import { it, expect, afterEach } from "vitest";
+import { it, expect, afterEach, vi } from "vitest";
 import { vitest } from "../src/tests/vitest.js";
 import { deltas, compareTests } from "../src/tests/compare.js";
 import {
@@ -108,6 +108,17 @@ function input() {
 		],
 	};
 }
+it("accepts canonical absolute test names under an aliased working directory", () => {
+	const data = input();
+	const expected = vitest.parse(data, "unit", 0, 0);
+	data.testResults[0].name = resolve(data.testResults[0].name);
+	const alias = vi.spyOn(process, "cwd").mockReturnValue(resolve("TEMP~1"));
+	try {
+		expect(vitest.parse(data, "unit", 0, 0)).toEqual(expected);
+	} finally {
+		alias.mockRestore();
+	}
+});
 it("checks freshness, aggregate counts, consistency, paths and duplicate parameter names", () => {
 	const data = input();
 	const parse = () => vitest.parse(data, "unit", 0, 0);

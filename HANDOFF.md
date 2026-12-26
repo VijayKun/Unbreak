@@ -8,6 +8,8 @@ Unreleased. On 2026-12-26 the [alpha workflow](https://github.com/VijayKun/Unbre
 - Windows Node 24.20.0 passed lint, strict type checking, build, 44 tests including the original 28, and the 36 application outcomes. After the local gates, bumped to 0.4.0 and repeated lint, type checking, build, tests and packaging. The installed candidate identified one new and one resolved failure with equal Vitest exits and generated a prompt.
 - Check hosted results and repeat the [unaided onboarding trial](docs/phase-4.md) before considering publication. No independent trial yet. Retest the disabled performance budget on dedicated hardware. Other test runners retain script-level checks.
 
+The [first candidate](https://github.com/VijayKun/Unbreak/actions/runs/51936905588) passed Ubuntu but rejected Vitest JSON in all three Windows jobs. Added canonical root handling for aliased paths and a regression fixture. Local lint, strict types, build, 45 tests, packaging and the installed Vitest swap passed again. Check the latest branch run for platform results.
+
 ## Historical alpha notes
 
 Unreleased. No registry publication or release tag. Phase 3.5 started on main at d2b6376. The local runtime still reports 0.3.0.

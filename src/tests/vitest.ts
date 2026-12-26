@@ -1,4 +1,5 @@
 import { isAbsolute, relative, resolve, sep } from "node:path";
+import { realpathSync } from "node:fs";
 import { type Adapter, type Case, digest, safeFile } from "./schema.js";
 export class InvalidReport extends Error {}
 function requireFact(ok: unknown, why = "invalid-report"): asserts ok {
@@ -18,13 +19,19 @@ function localPath(raw: unknown) {
 			!name.split("/").includes("..") &&
 			!/^[a-z]:[^/]/i.test(name),
 	);
-	const path = relative(process.cwd(), resolve(name)).split(sep).join("/");
+	// Vitest may expand the Windows 8.3 spelling of TEMP. Only resolve the
+	// trusted project root on disk, never a path supplied by the reporter.
+	const absolute = resolve(name);
+	let path = relative(process.cwd(), absolute).split(sep).join("/");
+	if (path.startsWith("../") || isAbsolute(path))
+		path = relative(realpathSync.native("."), absolute).split(sep).join("/");
 	requireFact(
 		path &&
 			path !== ".." &&
 			!path.startsWith("../") &&
 			!isAbsolute(path) &&
 			!path.includes(":"),
+		"invalid-project-path",
 	);
 	return process.platform === "win32" ? path.toLowerCase() : path;
 }
@@ -81,7 +88,10 @@ export const vitest: Adapter = {
 						label(a.title) &&
 						label(a.fullName),
 				);
-				requireFact(a.fullName === [...a.ancestorTitles, a.title].join(" "));
+				requireFact(
+					a.fullName === [...a.ancestorTitles, a.title].join(" "),
+					"inconsistent-name",
+				);
 				const status = a.status;
 				requireFact(
 					status === "passed" ||
