@@ -32,6 +32,7 @@ type API = {
 	save: (r: Report) => void;
 };
 type Options = {
+	allowVerify?: boolean;
 	trust?: boolean;
 	browser?: boolean;
 	interact?: boolean;
@@ -261,7 +262,8 @@ export async function serve(options: Options, api: API) {
 			inputSchema: selection,
 		},
 		async (a, ctx) => {
-			if (busy) return fail();
+			if (busy || !(options.allowVerify || options.trust || options.browser))
+				return fail();
 			busy = true;
 			const owner = randomUUID();
 			let locked = false;

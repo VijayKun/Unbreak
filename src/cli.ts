@@ -194,6 +194,7 @@ const trust = "Run reviewed project scripts with your user permissions";
 cli
 	.command("mcp")
 	.description("Serve local MCP tools over stdio")
+	.option("--allow-verify", "Authorize verification and local report writes")
 	.option("--root <directory>", "Authorized project root", ".")
 	.option("--trust", trust)
 	.option("--browser", "Authorize browser verification")

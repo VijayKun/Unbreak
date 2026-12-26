@@ -245,4 +245,4 @@ Unexpected changes or unavailable notifications cause full scans. In degraded mo
 
 ## MCP stdio
 
-See the [MCP guide](mcp.md) for configuration, launch permissions and untested client examples. The `mcp` command supports `--root`, `--trust`, `--browser`, `--interact` and `--allow-origin`. Agent-supplied tool arguments cannot enable these permissions. Run one writer per project and inspect stale or incomplete results.
+See the [MCP guide](mcp.md) for configuration, launch permissions and untested client examples. The `mcp` command supports `--root`, `--allow-verify`, `--trust`, `--browser`, `--interact` and `--allow-origin`. Agent-supplied tool arguments cannot enable these permissions. Run one writer per project and inspect stale or incomplete results.
