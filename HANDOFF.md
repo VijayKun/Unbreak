@@ -1,8 +1,10 @@
 # Beta packaging update
 
+See [final beta acceptance](docs/beta-validation.md) for the completed CI matrices, scoped Codex repair and watch repetitions. The [independent trial](docs/independent-trial.md) remains open. Earlier entries describe historical gates.
+
 The `unbreak-cli` registry lookup returned 404 on 2026-12-26. This does not reserve the name. The candidate is prepared at version `0.5.0-beta.1`, and the command remains `unbreak`. On Windows Node 24.20.0, frozen-lockfile install, lint, strict TypeScript, build, 60 tests and package dry run passed. A clean tarball installation ran snapshot, check and MCP initialization. A second installation without optional dependencies ran the core CLI and returned missing-MCP guidance.
 
-pnpm regenerated the lockfile without changes because its root importer contains dependencies, not the package name or version. Check the hosted run for the exact package commit. The independent trial, the complete autonomous agent edit and repair, and investigation of an intermittent watch prompt remain open. Do not publish, merge or create a release without approval.
+pnpm regenerated the lockfile without changes because its root importer contains dependencies, not the package name or version. Check the hosted run for the exact package commit. The independent trial remains open. The scoped Codex repair passed. The earlier watch prompt failure has no confirmed cause. Do not publish, merge or create a release without approval.
 
 # Phase 7 release candidate
 

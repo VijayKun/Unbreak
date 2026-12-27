@@ -2,6 +2,14 @@
 	"name": "unbreak-cli",
 	"version": "0.5.0-beta.1",
 	"description": "Build more. Break less. Local regression checks for AI-assisted development.",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/VijayKun/Unbreak.git"
+	},
+	"homepage": "https://github.com/VijayKun/Unbreak#readme",
+	"bugs": {
+		"url": "https://github.com/VijayKun/Unbreak/issues"
+	},
 	"license": "MIT",
 	"type": "module",
 	"engines": {

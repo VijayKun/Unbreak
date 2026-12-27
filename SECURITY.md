@@ -1,6 +1,8 @@
 # Security policy
 
-Report vulnerabilities privately to the maintainer through the hosting provider's private reporting channel when available. No public reporting address is configured yet. Omit credentials, logs and real snapshots.
+[Report a vulnerability privately to the Unbreak maintainers](https://github.com/VijayKun/Unbreak/security/advisories/new) through GitHub. Sign in and select **Security → Report a vulnerability** in VijayKun/Unbreak. Use public issues only for non-sensitive bugs.
+
+In private, include the affected version, platform, impact and minimal synthetic reproduction. Never post vulnerability details publicly or provide secrets, logs or real snapshots.
 
 Review your repository, Git configuration, executable search path and package scripts. Trusted scripts inherit your permissions and environment and may access the network or change files. Timeouts cannot guarantee termination of detached processes. Never run untrusted code with --trust.
 
