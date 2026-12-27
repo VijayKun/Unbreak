@@ -35,3 +35,29 @@ File hashing reuses one 128 KiB buffer. Each open handle is checked for type, le
 On Windows, Git and package runners are resolved from absolute search directories, skipping the current working directory. Config edits from protect and flows share a writer lock and sibling-file replacement. If the CLI was interrupted, confirm no writer is active before removing .unbreak/config.lock.
 
 Required locators get a shared concurrent hydration grace period capped at the smaller of 1.2 seconds and one third of the route budget. The overall deadline still applies. Intercepted responses are released after fulfillment. Identical PNG bytes share a decode. Reports and visual comparisons can still consume substantial memory on large pages.
+
+## Test evidence and repair requests
+
+src/tests/collect.ts dispatches explicit bindings through the Adapter interface in schema.ts. The script result survives a rejected artifact. vitest.ts validates aggregates and assertion records, then hashes a versioned tuple of format, scope, runner project, relative file, nested suites and title. Failure signatures hash messages with trailing stack frames stripped. Dynamic messages can change signatures without changing the underlying fault.
+
+compare.ts joins compatible cases by identity. testSuites records normalized inputs, testDeltas the sorted transitions and coverage the comparison counts. groups.ts assigns stable IDs from classification, severity, method, route and case or assertion evidence. Visual components can span viewports. The summary counts observations. Raw findings drive exit status and remain available in JSON.
+
+prompt.ts projects bounded facts from a completed check. The CLI checks the report checksum, CLI version, inventory, configuration, baseline and applicable visual history before rendering. It does not rerun checks or contact a model.
+
+## Foreground monitoring
+
+src/watch.ts subscribes to directories visited by the Git-aware walk and monitors the data directory for baseline and configuration changes. Native events request a debounced scan. A digest of eligible bytes, configuration stamp and pause state suppresses redundant runs. A dedicated inventory worker performs the walk, Git enumeration, metadata validation and bounded-buffer hashing. The main thread validates the pinned baseline, routes cancellation and publishes completed reports.
+
+One loop awaits the shared comparison pipeline. Events set a pending flag. A changed inventory at completion discards the result and queues a fresh verification. Only settled comparisons reach the atomic report writer. In-memory group IDs track new and recurring failures. Trust metadata is checked every 500 ms and before script launches. Abort signals reuse timeout tree termination and close active browsers.
+
+### Incremental inventory
+
+One worker per session owns a map of project-relative names, SHA-256 digests and file identity stamps. Each scan builds a fresh map using the same allow-list, exclusions, traversal and digest function as snapshots. A hit requires no dirty event, a matching stamp (device, inode, mode, link count, byte length, birth time, change time and modification time), a usable inode and change time, and one hard link. Replacements and dirty entries are read again. Before and after hashing, open-handle metadata must agree. The watch reader also checks the named file identity. Failed scans drop the cache.
+
+The initial scan, periodic reconciliations, changed Git path sets, ignore events, ambiguous events, loss of native monitoring and unexpected metadata changes force full reads. In the last case a partially reused walk restarts without hits. Active checks use a 15-second full-scan deadline. In quiet sessions, check metadata after 15 seconds and force full hashing after 30 seconds. A deferred probe cannot publish a changed state until a full scan succeeds. Verification and cooldown may defer it. A degraded native watcher forces full reads until restart.
+
+Events increment a generation and collect dirty names, bounded at 8,192 before switching to full mode. A verification is discarded if observed inputs changed during execution, another event arrives during the final scan, or the post-check inventory or config stamp differs. Reports and snapshots do not contain the cache. The ordinary check and prompt freshness check continue to hash independently.
+
+## MCP stdio
+
+The CLI dynamically imports src/mcp.ts only for the MCP command. The official SDK owns stdio framing and tool schema validation. The server receives narrow callbacks for the existing baseline, file, report and comparison engines. It pins the startup working directory and uses fixed-format identifiers. Report inspection rechecks checksum and comparison context. A single active verification holds the local verification lock and propagates cancellation to the existing script runner. Responses use bounded projections.

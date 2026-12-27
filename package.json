@@ -1,7 +1,15 @@
 {
-	"name": "unbreak",
-	"version": "0.3.0",
+	"name": "unbreak-cli",
+	"version": "0.5.0-beta.1",
 	"description": "Build more. Break less. Local regression checks for AI-assisted development.",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/VijayKun/Unbreak.git"
+	},
+	"homepage": "https://github.com/VijayKun/Unbreak#readme",
+	"bugs": {
+		"url": "https://github.com/VijayKun/Unbreak/issues"
+	},
 	"license": "MIT",
 	"type": "module",
 	"engines": {
@@ -17,7 +25,7 @@
 	"scripts": {
 		"build": "tsc",
 		"typecheck": "tsc --noEmit -p tsconfig.test.json",
-		"lint": "biome lint src test validation/run.mjs validation/App.jsx",
+		"lint": "biome lint src test validation/run.mjs validation/App.jsx validation/evidence.mjs validation/watch.mjs",
 		"test": "pnpm run build && vitest run",
 		"prepack": "pnpm run build"
 	},
@@ -30,6 +38,7 @@
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2",
+		"@modelcontextprotocol/client": "2.6.0",
 		"@types/cross-spawn": "^6",
 		"@types/node": "^22",
 		"@types/picomatch": "^4",
@@ -37,5 +46,9 @@
 		"playwright": "1.66.1",
 		"typescript": "^5.9",
 		"vitest": "^4"
+	},
+	"optionalDependencies": {
+		"@modelcontextprotocol/server": "2.6.0",
+		"zod": "4.6.7"
 	}
 }

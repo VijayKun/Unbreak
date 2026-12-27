@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.5.0-beta.1 — unreleased
+
+- Prepare the package as `unbreak-cli` and retain the `unbreak` executable.
+
+- Revoke MCP execution grants when reviewed trust inputs change between requests.
+- Order file inventories deterministically for stable freshness checks.
+
+## Phase 6 — development
+
+- Added optional local MCP stdio server with inspection tools and launch-time execution permissions.
+
+## Phase 5.5 — unreleased development
+
+- Reuse verified file hashes between watch checks, with periodic full reconciliation and conservative fallback on missed events.
+- Move inventory walks into a cancellable worker and check for concurrent edits before publishing reports.
+- Extend watch benchmarks to include repeated startup, edit latency, CPU, peak memory, reconciliation and shutdown.
+
+## Phase 5 — unreleased development
+
+- Added foreground watch with pinned baselines, coalescing, debounce and cooldown controls.
+- Track new, continuing and resolved regression groups through the existing check and prompt workflow.
+- Gate scripts and browser access separately. Pause execution on trust changes and repeated writes. Cancel active jobs on shutdown.
+
+## 0.4.0 — unreleased candidate
+
+- Compare opt-in Vitest JSON cases even when total failures and script exits stay constant.
+- Retain legacy script comparisons and surface coverage gaps, changed failures and resolutions.
+- Group findings in JSON, terminal and offline HTML. Generate bounded local repair requests with `unbreak prompt`.
+
 ## 0.3.0 — alpha, unreleased
 
 ### Validation and hardening

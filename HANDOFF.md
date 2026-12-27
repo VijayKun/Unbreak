@@ -1,4 +1,56 @@
-# Unbreak v0.3.0 alpha • validation handoff
+# Beta packaging update
+
+See [final beta acceptance](docs/beta-validation.md) for the completed CI matrices, scoped Codex repair and watch repetitions. The [independent trial](docs/independent-trial.md) remains open. Earlier entries describe historical gates.
+
+The `unbreak-cli` registry lookup returned 404 on 2026-12-26. This does not reserve the name. The candidate is prepared at version `0.5.0-beta.1`, and the command remains `unbreak`. On Windows Node 24.20.0, frozen-lockfile install, lint, strict TypeScript, build, 60 tests and package dry run passed. A clean tarball installation ran snapshot, check and MCP initialization. A second installation without optional dependencies ran the core CLI and returned missing-MCP guidance.
+
+pnpm regenerated the lockfile without changes because its root importer contains dependencies, not the package name or version. Check the hosted run for the exact package commit. The independent trial remains open. The scoped Codex repair passed. The earlier watch prompt failure has no confirmed cause. Do not publish, merge or create a release without approval.
+
+# Phase 7 release candidate
+
+Started from 897b2937ca48842e13a664bd1ccd7892d49a39f8 on phase-6-mcp. The candidate is prepared as `unbreak-cli` version `0.5.0-beta.1`. The executable remains `unbreak`. Publication requires approval and outstanding acceptance gates remain open. Windows Node 24.20.0 passed lint, strict types, build, 60 tests and 36 controlled outcomes. Clean source installation with an isolated npm link prefix passed. Fresh tarball installs with and without optional dependencies behaved as documented. Production and full dependency audits reported no known advisories. Production licenses reported MIT and ISC. See [beta evidence](docs/beta-validation.md), including the scope of the real Codex test and dependency review.
+
+The Phase 6 hosted workflow completed all nine jobs after retries. MCP authorization now remains revoked for the server session after reviewed trust inputs change. Inventory output is sorted to avoid serialization-order differences. The original intermittent stale watch prompt remains unproven. An independent developer trial and final hosted matrix remain release gates. Do not publish, tag or merge while they remain open.
+
+# Phase 6 development · phase-6-mcp
+
+Started from c60f75ae121984e7ef2cdfb62c69ea0d60364384. On 2026-12-26 the Phase 5.5 workflow had eight successful jobs and a cancelled macOS Node 22 job. Its retry was queued. Check [the actual run](https://github.com/VijayKun/Unbreak/actions/runs/51942923259). The independent trial remains outstanding.
+
+The optional SDK-backed stdio server exposes seven tools using the existing comparison engines. Startup flags establish permissions. Inspection refuses stale comparisons. Check, snapshot, scan, flows run and watch share a lock with MCP verification. Visual comparisons also use the visual lock. Client examples are untested.
+
+Windows Node 24.20.0 passed lint, strict types, build and 57 tests. All 36 controlled outcomes also matched after the final locking change. The stdio integration exercises discovery, authorization, stale reports, prompts, concurrency and cancellation. Clean package installs with and without optional dependencies were exercised. MCP startup to tool discovery measured 701, 623, 615, 624 and 595 ms on this machine. The Phase 6 archive was about 44 kB. Hosted results for the new commit must be checked separately. The version remains 0.4.0.
+
+# Phase 5.5 development · phase-5-5-inventory
+
+Base 8219bca9a5a0e83e35508646aa58c4f6d0b3b4ca. Phase 4 [completed successfully](https://github.com/VijayKun/Unbreak/actions/runs/51937402678) across all nine jobs. On 2026-12-26 [Phase 5](https://github.com/VijayKun/Unbreak/actions/runs/51939140608) reached nine successes after retrying the cancelled macOS Node 26 job. The [independent trial](docs/independent-trial.md) still needs an actual participant.
+
+- Worker-owned hash inventory, metadata and generation validation, conservative fallback and full reconciliation are active only in watch mode. Core hashing also checks high-resolution identity. Windows worker PATH lookup handles mixed case.
+- Windows Node 24.20.0 passed lint, strict types, build, all 56 tests including the previous 52. The 36/36 controlled application outcomes matched before the final idle-only change. The final clean tarball installed, compared actual Vitest failures, generated a prompt and started and stopped watch. No registry publish, tag or merge.
+- The [5,000-file edit target](docs/inventory-validation.md) passed at 897.5 ms median and 1,046 ms p95. Matched idle CPU fell, with higher peak RSS. The initial implementation [passed nine hosted jobs](https://github.com/VijayKun/Unbreak/actions/runs/51941394288). Check the final idle-policy commit separately. Full scans remain expensive. Preserve reconciliation and independent prompt freshness verification during future optimization. Keep the CLI at 0.4.0 until release gates close.
+
+# Phase 5 development · phase-5-watch
+
+Started from [a1ef8f9](https://github.com/VijayKun/Unbreak/commit/a1ef8f975f7806354889e0e6fdef615312d6992f). On 2026-12-26 the [Phase 4 matrix](https://github.com/VijayKun/Unbreak/actions/runs/51937402678) showed eight successes, including macOS Node 26. macOS Node 24 was queued at this check. See [follow-up measurements](docs/phase-4-validation.md). The independent trial has [instructions](docs/independent-trial.md) and no participant result. Keep main unchanged until the agreed gates close.
+
+## Watch implementation
+
+- Shared comparison, foreground directory monitoring, stable report publication, pinned baseline and session group tracking. Browser checks are opt-in. Visual verification remains manual.
+- Abortable script and browser work, startup trust metadata, automatic pause on changes, repeated-write limit and periodic reconciliation. See [security limits](SECURITY.md).
+- Windows Node 24.20.0 passed lint, strict type checking, production build and all 52 tests, including the original 45. The three real application fixtures matched 36/36 expected results. A clean development tarball installed and ran the Vitest swap and local prompt. Recheck the exact branch SHA in Actions before any version change. No publication or release.
+
+# Unbreak v0.4.0 candidate
+
+Unreleased. On 2026-12-26 the [alpha workflow](https://github.com/VijayKun/Unbreak/actions/runs/51896323432) for bf94631d47b11908e39c9669a71a6f7347af74b1 finished with success on Windows, macOS and Ubuntu for Node 22, 24 and 26 after the final retry. Local Phase 4 work overlapped the retry. Check the candidate SHA separately in Actions.
+
+## Phase 4.1 through 4.5
+
+- Implemented explicit Vitest JSON bindings, normalized comparison, grouped findings and local prompt generation. See [configuration](docs/configuration.md#individual-vitest-cases) and [benchmarks](docs/phase-4-validation.md).
+- Windows Node 24.20.0 passed lint, strict type checking, build, 44 tests including the original 28, and the 36 application outcomes. After the local gates, bumped to 0.4.0 and repeated lint, type checking, build, tests and packaging. The installed candidate identified one new and one resolved failure with equal Vitest exits and generated a prompt.
+- Check hosted results and repeat the [unaided onboarding trial](docs/phase-4.md) before considering publication. No independent trial yet. Retest the disabled performance budget on dedicated hardware. Other test runners retain script-level checks.
+
+The [first candidate](https://github.com/VijayKun/Unbreak/actions/runs/51936905588) passed Ubuntu but rejected Vitest JSON in all three Windows jobs. Added canonical root handling for aliased paths and a regression fixture. Local lint, strict types, build, 45 tests, packaging and the installed Vitest swap passed again. Check the latest branch run for platform results.
+
+## Historical alpha notes
 
 Unreleased. No registry publication or release tag. Phase 3.5 started on main at d2b6376. The local runtime still reports 0.3.0.
 
@@ -66,3 +118,5 @@ Browser milestone: optional Chromium, CLI wiring, JSON reporting, fixture integr
 Phase 3 milestone: visual storage, capture, pixel comparisons, HTML reports and interactions integrated. First five visual tests passed. Added coverage for combined HTTP failures and locking before full verification.
 Before version bump: all 24 tests passed. Compiled CLI detected a synthetic color change and rendered 6 embedded images offline.
 Phase 3.5 audit milestone. Confirmed the starting remote commit, inspected CLI, browser, visual, report, storage and tests. Added bounded hashing, safe executable resolution on Windows, exclusive configuration writers, browser response disposal and delayed control checks. Production dependency audit reported no known vulnerabilities. Framework validation is isolated in validation/.
+
+See [watch measurements](docs/watch-validation.md). Median burst latency reached 8.42 seconds on the large fixture. Prioritize scan cost before larger rollouts.

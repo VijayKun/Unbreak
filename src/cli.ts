@@ -9,6 +9,12 @@ import {
 	unlinkSync,
 	writeFileSync,
 } from "node:fs";
+
+import { verify, guardedJSON } from "./tests/collect.js";
+import { digest, type Suite } from "./tests/schema.js";
+import { compareTests } from "./tests/compare.js";
+import { group } from "./groups.js";
+import { prompt } from "./prompt.js";
 import { Command } from "commander";
 import { html } from "./html.js";
 import {
@@ -19,7 +25,6 @@ import {
 	manifest,
 	normalize,
 	type Result,
-	run,
 	validate,
 } from "./project.js";
 import { approve, load, prune } from "./store.js";
@@ -28,7 +33,7 @@ import { visual } from "./visual.js";
 const cli = new Command()
 	.name("unbreak")
 	.description("Build more. Break less.")
-	.version("0.3.0")
+	.version("0.5.0-beta.1")
 	.addHelpText(
 		"after",
 		"\nStart in the project root with unbreak init. Review scripts before --trust.\nFor optional Chromium checks run unbreak browser install. Use <command> --help for options.",
@@ -44,7 +49,7 @@ function directory(create = false) {
 function read(path: string) {
 	if (!lstatSync(path, { throwIfNoEntry: false })?.isFile())
 		throw Error(`Missing or unsafe file: ${path}`);
-	return JSON.parse(readFileSync(path, "utf8"));
+	return guardedJSON(path, 128 * 1024 * 1024);
 }
 function saveConfig(c: Config) {
 	const tmp = `${config}.${randomUUID()}`;
@@ -66,6 +71,7 @@ import {
 import { add, assess, display, type Report, report } from "./report.js";
 
 type Snapshot = {
+	testSuites?: Suite[];
 	visual?: string;
 	browser?: Capture;
 	id: string;
@@ -184,19 +190,84 @@ cli
 		}
 		console.log(c.protected.join("\n") || "No protected paths");
 	});
-async function verify(c: Config, trust: boolean) {
-	if (c.checks.length && !trust)
-		throw Error("Review package scripts and pass --trust to execute them");
-	const results: Result[] = [];
-	for (const script of c.checks) results.push(await run(c, script));
-	return results;
-}
 const trust = "Run reviewed project scripts with your user permissions";
-function finish(r: Report, structured: boolean) {
+cli
+	.command("mcp")
+	.description("Serve local MCP tools over stdio")
+	.option("--allow-verify", "Authorize verification and local report writes")
+	.option("--root <directory>", "Authorized project root", ".")
+	.option("--trust", trust)
+	.option("--browser", "Authorize browser verification")
+	.option("--interact", "Authorize reviewed interactions")
+	.option("--allow-origin <origin>", "Authorize this exact remote origin")
+	.action(async (o) => {
+		const { realpathSync } = await import("node:fs");
+		process.chdir(realpathSync(o.root));
+		directory();
+		settings();
+		if (o.interact && !o.browser) throw Error("--interact requires --browser");
+		const { serve } = await import("./mcp.js").catch(() => {
+			throw Error(
+				"MCP dependencies unavailable. Install optional dependencies.",
+			);
+		});
+		await serve(o, {
+			settings,
+			baseline,
+			files,
+			compare,
+			read,
+			version: cli.version() ?? "",
+			check: async (id, signal, guardTrust) => {
+				const reviewed = digest([
+					settings(),
+					lstatSync("package.json", { throwIfNoEntry: false })
+						? read("package.json")
+						: null,
+				]);
+				return comparison(
+					{
+						baseline: id,
+						trust: o.trust,
+						browser: o.browser,
+						interact: o.interact,
+						allowOrigin: o.allowOrigin,
+					},
+					{
+						signal,
+						guard: () => {
+							signal.throwIfAborted();
+							guardTrust();
+							if (
+								reviewed !==
+								digest([
+									settings(),
+									lstatSync("package.json", { throwIfNoEntry: false })
+										? read("package.json")
+										: null,
+								])
+							)
+								throw Error("Execution settings changed");
+						},
+						authorized: true,
+						inventory: files(),
+					},
+				);
+			},
+			save: (r) => finish(r, false, true),
+		});
+	});
+function finish(r: Report, structured: boolean, quiet = false) {
 	directory();
+	group(r);
+	if (r.context) {
+		delete r.checksum;
+		r.checksum = digest(r);
+	}
 	const tmp = `${dir}/${randomUUID()}.tmp`;
 	writeFileSync(tmp, json(r), { flag: "wx", mode: 0o600 });
 	renameSync(tmp, `${dir}/report.json`);
+	if (quiet) return;
 	display(r, structured);
 	process.exitCode = r.exitCode;
 }
@@ -229,6 +300,40 @@ cli
 			writeFileSync(file, html(data), { flag: "wx", mode: 0o600 });
 			console.log(file);
 		} else display(data, opts.json);
+	});
+cli
+	.command("prompt")
+	.description("Print a local repair request for the last completed check")
+	.option("--json")
+	.option("--group <id>")
+	.option("--finding <id>")
+	.action((o) => {
+		directory();
+		if (o.group && o.finding) throw Error("Choose one group or finding");
+		const r: Report = read(`${dir}/report.json`);
+		if (r?.command !== "check" || !r.context || !r.baseline)
+			throw Error("Run unbreak check before generating a prompt");
+		const { checksum, ...rest } = r;
+		const ctx = r.context;
+		if (
+			checksum !== digest(rest) ||
+			ctx.version !== cli.version() ||
+			ctx.configuration !== digest(settings()) ||
+			ctx.inventory !== digest(files()) ||
+			ctx.baselineHash !== digest(baseline(r.baseline))
+		)
+			throw Error("Stale or incompatible comparison. Run unbreak check again.");
+		if (r.visual) {
+			const db = read(`${dir}/visual/index.json`);
+			if (
+				db.last?.visual?.run !== r.visual.run ||
+				!db.history.some((b: { id: string }) => b.id === ctx.visualRevision) ||
+				db.history.at(-1)?.parent === ctx.visualRevision
+			)
+				throw Error("Stale visual comparison. Run unbreak check again.");
+		}
+		const result = prompt(r, o.group ?? o.finding);
+		console.log(o.json ? JSON.stringify(result) : result.prompt);
 	});
 const flows = cli
 	.command("flows")
@@ -299,6 +404,7 @@ for (const command of ["capture", "check"]) {
 				o,
 				command === "capture",
 			);
+			group(r);
 			persist();
 			finish(r, o.json);
 		});
@@ -364,7 +470,7 @@ verification("snapshot")
 			files: files(),
 			manager: c.manager,
 			patterns: c.protected,
-			results: await verify(c, o.trust),
+			...(await verify(c, o.trust)),
 			browser:
 				o.browser && !o.visual
 					? await capture(site(c), o.allowOrigin, false, {
@@ -373,6 +479,8 @@ verification("snapshot")
 					: undefined,
 		};
 		r.results = data.results;
+		r.testSuites = data.testSuites;
+		compareTests(r);
 		r.browser = data.browser;
 		const persist = o.visual
 			? await visual(r, site(c), c.visual, o, true, o.browser)
@@ -404,11 +512,20 @@ verification("snapshot")
 			r.exitCode = 2;
 		directory();
 		persist?.();
+		const tmp = `${dir}/${randomUUID()}.tmp`;
 		writeFileSync(
-			`${dir}/${id}.json`,
+			tmp,
 			json({ ...data, visual: r.exitCode ? undefined : r.visual?.name }),
 			{ flag: "wx", mode: 0o600 },
 		);
+		try {
+			const destination = `${dir}/${id}.json`;
+			if (lstatSync(destination, { throwIfNoEntry: false }))
+				throw Error("Baseline already exists");
+			renameSync(tmp, destination);
+		} finally {
+			if (lstatSync(tmp, { throwIfNoEntry: false })) unlinkSync(tmp);
+		}
 		finish(r, o.json);
 	});
 cli
@@ -441,153 +558,247 @@ verification("check")
 	.description("Compare files, scripts and optional browser checks")
 	.option("-b, --baseline <id>", "Snapshot ID from status, defaults to newest")
 	.action(async (o) => {
-		const c = settings(),
-			b = baseline(o.baseline);
-		if (!b)
-			throw Error(
-				"No baseline. Run unbreak snapshot first. Review configured scripts before using --trust.",
-			);
-		if (o.browser || o.visual) authorize(site(c), o.allowOrigin);
-		const r = report("check", b.id);
-		r.changes = compare(b.files, files(), [...b.patterns, ...c.protected]);
-		for (const d of r.changes)
-			if (d.protected)
-				add(
-					r,
-					d.path,
-					"protected file",
-					"unchanged",
-					d.kind,
-					"SHA-256 file inventory",
-				);
-		if (b.manager !== c.manager && b.results.length)
+		finish(await comparison(o), o.json);
+	});
+import { monitor, interval, type Session } from "./watch.js";
+cli
+	.command("watch")
+	.description("Monitor files against a fixed baseline until Ctrl+C")
+	.option("-b, --baseline <id>", "Pin this baseline instead of the newest")
+	.option("--debounce <ms>", "Quiet period", interval, 300)
+	.option("--cooldown <ms>", "Minimum wait after verification", interval, 1000)
+	.option("--trust", trust)
+	.option("--browser", "Include configured browser checks")
+	.option("--interact", "Authorize configured read-only interactions")
+	.option("--allow-origin <origin>", "Authorize this exact remote origin")
+	.action(async (o) => {
+		settings();
+		if (!o.browser && (o.interact || o.allowOrigin))
+			throw Error("Use --browser for browser permissions");
+		const b = baseline(o.baseline);
+		if (!b) throw Error("No baseline. Run unbreak snapshot first.");
+		const pinned = digest(b);
+		const validate = () => {
+			directory();
+			if (digest(baseline(b.id)) !== pinned)
+				throw Error("Pinned baseline changed");
+		};
+		await monitor(
+			o,
+			b.id,
+			validate,
+			(session) =>
+				comparison(
+					{
+						...o,
+						baseline: b.id,
+						trust: session.authorized && o.trust,
+						browser: session.authorized && o.browser,
+						interact: session.authorized && o.interact,
+					},
+					session,
+				),
+			(r) => finish(r, false, true),
+		);
+	});
+async function comparison(
+	o: {
+		baseline?: string;
+		browser?: boolean;
+		visual?: boolean;
+		trust?: boolean;
+		interact?: boolean;
+		allowOrigin?: string;
+		name?: string;
+		revision?: string;
+	},
+	session?: Session,
+) {
+	const c = settings(),
+		b = baseline(o.baseline);
+	if (!b)
+		throw Error(
+			"No baseline. Run unbreak snapshot first. Review configured scripts before using --trust.",
+		);
+	if (o.browser || o.visual) authorize(site(c), o.allowOrigin);
+	const r = report("check", b.id);
+	const inventory = session?.inventory ?? files();
+	r.context = {
+		version: cli.version() ?? "",
+		run: randomUUID(),
+		inventory: digest(inventory),
+		configuration: digest(c),
+		baselineHash: digest(b),
+		interaction: !!o.interact,
+		remote: !!o.allowOrigin,
+	};
+	r.changes = compare(b.files, inventory, [...b.patterns, ...c.protected]);
+	for (const d of r.changes)
+		if (d.protected)
 			add(
 				r,
-				config,
-				"script runner",
-				b.manager,
-				c.manager,
-				"Package manager changed",
-				"unverified",
+				d.path,
+				"protected file",
+				"unchanged",
+				d.kind,
+				"SHA-256 file inventory",
 			);
-		if (b.patterns.some((p) => !c.protected.includes(p)))
-			add(
-				r,
-				config,
-				"protection",
-				"original rules",
-				"removed",
-				"configuration comparison",
-				"unverified",
-			);
-		for (const old of b.results)
-			if (!c.checks.includes(old.script))
-				add(
-					r,
-					"package.json",
-					old.script,
-					"configured",
-					"removed",
-					"script list",
-					"unverified",
-				);
-		r.results = await verify(c, o.trust);
-		for (const x of r.results) {
-			if (x.state === "passed") continue;
-			const old =
-				b.manager === c.manager
-					? b.results.find((y) => y.script === x.script)
-					: undefined;
-			const label =
-				x.state === "failed" && old?.state === "passed"
-					? "verified"
-					: x.state === "failed" && old?.state === "failed"
-						? "pre-existing"
-						: "unverified";
+	if (b.manager !== c.manager && b.results.length)
+		add(
+			r,
+			config,
+			"script runner",
+			b.manager,
+			c.manager,
+			"Package manager changed",
+			"unverified",
+		);
+	if (b.patterns.some((p) => !c.protected.includes(p)))
+		add(
+			r,
+			config,
+			"protection",
+			"original rules",
+			"removed",
+			"configuration comparison",
+			"unverified",
+		);
+	for (const old of b.results)
+		if (!c.checks.includes(old.script))
 			add(
 				r,
 				"package.json",
-				x.script,
-				"exit 0",
-				label === "verified"
-					? `NEW FAILURE exit ${x.code}`
-					: label === "pre-existing"
-						? `pre-existing failure exit ${x.code}`
-						: x.state,
-				`baseline exit ${old?.code ?? "unknown"}`,
-				label,
-			);
-		}
-		const persist = o.visual
-			? await visual(
-					r,
-					site(c),
-					c.visual,
-					{ ...o, name: o.name ?? b.visual },
-					false,
-					o.browser,
-				)
-			: undefined;
-		if (b.visual && !o.visual)
-			add(
-				r,
-				config,
-				"visual coverage",
-				"visual comparison",
-				"omitted",
-				"--visual missing",
+				old.script,
+				"configured",
+				"removed",
+				"script list",
 				"unverified",
 			);
-		if (o.browser) {
-			r.browser ??= await capture(site(c), o.allowOrigin, false, {
-				interact: o.interact,
-			});
-			assess(r, b.browser);
-		} else if (b.browser || (!r.results.length && !o.visual))
-			add(
+	if (session && !o.trust && c.checks.length) {
+		add(
+			r,
+			config,
+			"coverage",
+			"reviewed scripts",
+			"not run",
+			"Execution disabled or paused",
+			"unverified",
+		);
+	} else
+		Object.assign(
+			r,
+			await verify(c, !!o.trust, session?.signal, session?.guard),
+		);
+	session?.guard();
+	session?.signal.throwIfAborted();
+	const handled = compareTests(r, b);
+	for (const x of r.results) {
+		if (x.state === "passed" || handled.has(x.script)) continue;
+		const old =
+			b.manager === c.manager
+				? b.results.find((y) => y.script === x.script)
+				: undefined;
+		const label =
+			x.state === "failed" && old?.state === "passed"
+				? "verified"
+				: x.state === "failed" && old?.state === "failed"
+					? "pre-existing"
+					: "unverified";
+		add(
+			r,
+			"package.json",
+			x.script,
+			"exit 0",
+			label === "verified"
+				? `NEW FAILURE exit ${x.code}`
+				: label === "pre-existing"
+					? `pre-existing failure exit ${x.code}`
+					: x.state,
+			`baseline exit ${old?.code ?? "unknown"}`,
+			label,
+		);
+	}
+	const persist = o.visual
+		? await visual(
 				r,
-				config,
-				"coverage",
-				"verification checks",
-				"not run",
-				"no scripts or browser scope omitted",
-				"unverified",
-			);
-		persist?.();
-		finish(r, o.json);
-	});
-let lock = ".unbreak/visual.lock";
+				site(c),
+				c.visual,
+				{ ...o, name: o.name ?? b.visual },
+				false,
+				!!o.browser,
+			)
+		: undefined;
+	if (b.visual && !o.visual)
+		add(
+			r,
+			config,
+			"visual coverage",
+			"visual comparison",
+			"omitted",
+			"--visual missing",
+			"unverified",
+		);
+	if (o.browser) {
+		r.browser ??= await capture(site(c), o.allowOrigin, false, {
+			interact: o.interact,
+			signal: session?.signal,
+		});
+		assess(r, b.browser);
+	} else if (b.browser || (!r.results.length && !o.visual))
+		add(
+			r,
+			config,
+			"coverage",
+			"verification checks",
+			"not run",
+			"no scripts or browser scope omitted",
+			"unverified",
+		);
+	if (r.visual) r.context.visualRevision = r.visual.base;
+	group(r);
+	r.checksum = digest(r);
+	persist?.();
+	return r;
+}
 const owner = randomUUID();
-let locked = false;
+const locks: string[] = [];
 cli.hook("preAction", (_, cmd) => {
 	const editing =
 		(cmd.name() === "protect" && ["add", "remove"].includes(cmd.args[0])) ||
 		(cmd.parent === flows && cmd.name() === "add");
-	if (editing) lock = ".unbreak/config.lock";
-	if (editing || cmd.opts().visual || cmd.parent === vcli) {
-		directory();
+	const verification =
+		["check", "watch", "snapshot", "scan"].includes(cmd.name()) ||
+		(cmd.parent === flows && cmd.name() === "run");
+	const paths = [
+		...(editing ? [".unbreak/config.lock"] : []),
+		...(verification ? [".unbreak/verification.lock"] : []),
+		...(cmd.opts().visual || cmd.parent === vcli
+			? [".unbreak/visual.lock"]
+			: []),
+	];
+	if (paths.length) directory();
+	for (const path of paths) {
 		try {
-			writeFileSync(lock, owner, { flag: "wx", mode: 0o600 });
+			writeFileSync(path, owner, { flag: "wx", mode: 0o600 });
+			locks.push(path);
 		} catch (e) {
 			if ((e as NodeJS.ErrnoException).code === "EEXIST")
 				throw Error(
-					`Busy: ${lock}. Wait for the other command. Only remove a stale lock after verifying no writer is running.`,
+					`Busy: ${path}. Wait for the other command. Only remove a stale lock after verifying no writer is running.`,
 				);
 			throw e;
 		}
-		locked = true;
 	}
 });
 cli
 	.parseAsync()
 	.finally(() => {
-		if (locked) {
-			directory();
+		for (const path of locks.reverse()) {
 			if (
-				lstatSync(lock, { throwIfNoEntry: false })?.isFile() &&
-				readFileSync(lock, "utf8") === owner
+				lstatSync(path, { throwIfNoEntry: false })?.isFile() &&
+				readFileSync(path, "utf8") === owner
 			)
-				unlinkSync(lock);
+				unlinkSync(path);
 		}
 	})
 	.catch((e: unknown) => {

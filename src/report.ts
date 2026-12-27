@@ -1,15 +1,48 @@
+import { group, type Group } from "./groups.js";
+import type { Suite } from "./tests/schema.js";
+import type { Delta } from "./tests/compare.js";
 import type { Capture, Probe } from "./browser.js";
 import type { compare, Result } from "./project.js";
 export type Finding = {
+	id?: string;
+	groupId?: string;
+	caseId?: string;
 	route: string;
 	method: string;
 	expected: string;
 	actual: string;
 	evidence: string;
 	severity: "critical" | "warning" | "informational";
-	classification: "verified" | "suspected" | "pre-existing" | "unverified";
+	classification:
+		| "verified"
+		| "suspected"
+		| "pre-existing"
+		| "unverified"
+		| "resolved";
 };
 export type Report = {
+	testSuites?: Suite[];
+	testDeltas?: Delta[];
+	coverage?: {
+		previous: number;
+		current: number;
+		compared: number;
+		resolved: number;
+		incomplete: number;
+	};
+	groups?: Group[];
+	summary?: Record<string, number>;
+	context?: {
+		version: string;
+		run: string;
+		inventory: string;
+		configuration: string;
+		baselineHash: string;
+		visualRevision?: string;
+		interaction: boolean;
+		remote: boolean;
+	};
+	checksum?: string;
 	time: string;
 	command: string;
 	baseline?: string;
@@ -43,7 +76,7 @@ export function add(
 	const severity =
 		classification === "verified"
 			? "critical"
-			: classification === "pre-existing"
+			: classification === "pre-existing" || classification === "resolved"
 				? "informational"
 				: "warning";
 	r.findings.push({
@@ -111,6 +144,7 @@ export function assess(r: Report, old?: Capture) {
 		);
 	}
 }
+const clean = (s: string) => s.replace(/[\p{Cc}\p{Cf}]/gu, "?");
 export function display(r: Report, structured: boolean) {
 	if (structured) {
 		console.log(JSON.stringify(r, null, 2));
@@ -164,18 +198,36 @@ export function display(r: Report, structured: boolean) {
 			"of",
 			r.visual.items.length,
 		);
+	const groups = group(r);
+	if (r.coverage) console.log("Test coverage", JSON.stringify(r.coverage));
+	if (groups.length)
+		console.log(
+			"Finding groups",
+			groups.length,
+			"observations",
+			r.findings.length,
+		);
+	for (const g of groups)
+		console.log(
+			"Group",
+			g.id,
+			g.classification,
+			JSON.stringify(g.method),
+			g.count,
+		);
 	for (const f of r.findings)
 		console.log(
+			f.id,
 			f.severity,
 			f.classification,
 			JSON.stringify(f.route),
-			f.method,
+			clean(f.method),
 			"expected",
-			f.expected,
+			clean(f.expected),
 			"actual",
-			f.actual,
+			clean(f.actual),
 			"evidence",
-			f.evidence,
+			clean(f.evidence),
 		);
 	console.log(
 		r.exitCode === 1

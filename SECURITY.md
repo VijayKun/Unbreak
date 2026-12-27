@@ -1,6 +1,8 @@
 # Security policy
 
-Report vulnerabilities privately to the maintainer through the hosting provider's private reporting channel when available. No public reporting address is configured yet. Omit credentials, logs and real snapshots.
+[Report a vulnerability privately to the Unbreak maintainers](https://github.com/VijayKun/Unbreak/security/advisories/new) through GitHub. Sign in and select **Security → Report a vulnerability** in VijayKun/Unbreak. Use public issues only for non-sensitive bugs.
+
+In private, include the affected version, platform, impact and minimal synthetic reproduction. Never post vulnerability details publicly or provide secrets, logs or real snapshots.
 
 Review your repository, Git configuration, executable search path and package scripts. Trusted scripts inherit your permissions and environment and may access the network or change files. Timeouts cannot guarantee termination of detached processes. Never run untrusted code with --trust.
 
@@ -25,3 +27,29 @@ Interactions require both reviewed configuration and --interact. Only button, li
 Visual file lookup accepts fixed-format content IDs, verifies hashes and rejects unsafe links. The project directory and local index must still be trusted. Avoid concurrent external edits or running in hostile working trees.
 
 Use a trusted installation of Git, Node and the selected package manager. Windows resolution excludes the project working directory, but other PATH entries are still trusted. Git metadata or ignore files in a parent directory now also cause snapshot enumeration to fail closed when Git is unavailable. Do not concurrently modify project content during hashing. Metadata checks cannot detect every same-size replacement or symlink race.
+
+## Reporter and prompt boundaries
+
+Trusted scripts can forge reports or change local files. A unique directory, timestamps, file identity checks and a checksum guard against accidents. They cannot authenticate a hostile runner. Temporary JSON may contain sensitive data until cleanup. Inspect .unbreak/run-* after interruptions. Keep .unbreak private and ignored.
+
+Case names and messages become hashes, which may still be guessable. Use non-sensitive scope labels and filenames. The prompt limits evidence to 20 observations and 4,800 bytes of JSON lines, marks omissions and uses constrained fields. Treat even quoted paths as untrusted. Review before sharing. Offline checks cannot detect changes in remote state, excluded files or external services.
+
+## Continuous execution
+
+Watch defaults to file observation. **Trusted source code, tests, package lifecycle hooks and dependencies can execute arbitrary code with your permissions on every check.** Only authorize a controlled working tree. Browser permission is separate. Use disposable read-only services. Watch never invokes agents or executes repair requests.
+
+Execution guards compare metadata for the selected snapshot, Unbreak configuration, Git configuration, package manifests and locks, common tool configuration, root environment files and recognizable literal script entry points. Sensitive environment and package-manager file contents stay excluded. A detected change revokes execution until a reviewed restart.
+
+This cannot prevent races, resolve every shell expansion, track external configuration or validate installed dependencies. An active script may act before cancellation. Process-tree shutdown is best effort, especially with detached descendants. Never authorize repeated execution while untrusted parties can edit the project.
+
+## Watch cache boundaries
+
+A watch session never persists cached file hashes outside normal snapshots and reports. It repeats Git selection and sensitive-name exclusions on every scan. The worker inherits the local trust boundary and does not execute project checks. Cache inconsistencies trigger a new full walk. Interrupted scans cannot publish a partially filled inventory.
+
+Metadata and events cannot provide an atomic snapshot or guarantee immediate detection on every filesystem. A missed edit that also preserves all identity fields can remain invisible until full reconciliation, now due after 30 seconds when idle. This can delay detection compared with the previous 15-second interval when both notifications and metadata miss an edit. Active verification retains the 15-second deadline. A writer can change files again after verification. Use a fresh standalone `unbreak check` before important decisions, and never treat watch mode as protection from hostile local code.
+
+## MCP
+
+The stdio server grants any connected client the capabilities authorized at launch. By default, verification and local report writes are disabled. Default inspection omits raw test logs, environment, screenshot bytes and network metadata. Tool calls cannot grant script, browser or interaction permissions. Only launch with reviewed flags. Session grants are revoked when reviewed configuration and recognizable script entry points change, including ignored files. Symlinked entry points are refused. The guard does not monitor every transitive script dependency or detect a change restored between requests. Output is derived from untrusted local data and can be shared by a client with its model provider. Keep sensitive data outside projects and review client policies. MCP is not an operating-system sandbox.
+
+The local verification lock coordinates check, snapshot, scan, flows run, watch and MCP verification. Visual comparisons additionally use the visual lock. Visual approval uses the visual lock. Avoid other concurrent report writers. Cancellation and detached subprocess cleanup remain best effort.

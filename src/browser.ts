@@ -86,6 +86,7 @@ export type Interaction = {
 	to?: string;
 };
 export type Visit = {
+	signal?: AbortSignal;
 	viewport?: { width: number; height: number };
 	interact?: boolean;
 	inspect?: (page: Page, path: string) => Promise<void>;
@@ -242,9 +243,15 @@ export async function capture(
 			"Playwright is optional. Run unbreak browser install once before browser verification.",
 		);
 	const { chromium } = req("playwright") as typeof import("playwright");
+	visit.signal?.throwIfAborted();
 	const browser = await chromium.launch({ timeout: 20000 }).catch(() => {
 		throw Error("Chromium unavailable. Run unbreak browser install");
 	});
+	const cancel = () => {
+		void browser.close().catch(() => {});
+	};
+	visit.signal?.addEventListener("abort", cancel, { once: true });
+	if (visit.signal?.aborted) cancel();
 
 	const timeout = site.timeoutMs ?? 8000;
 	const out: Capture = {
@@ -593,6 +600,7 @@ export async function capture(
 			}
 		return out;
 	} finally {
+		visit.signal?.removeEventListener("abort", cancel);
 		await browser.close();
 	}
 }

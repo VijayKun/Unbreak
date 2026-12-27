@@ -1,3 +1,4 @@
+import { validateBindings, type Binding } from "./tests/schema.js";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { delimiter, resolve, isAbsolute, dirname } from "node:path";
@@ -18,7 +19,13 @@ import picomatch from "picomatch";
 // Windows subprocess lookup can otherwise prefer executables inside the scanned project.
 function executable(name: string) {
 	if (process.platform !== "win32") return name;
-	for (const entry of (process.env.PATH ?? "").split(delimiter)) {
+	for (const entry of (
+		process.env.PATH ??
+		Object.entries(process.env).find(
+			([key]) => key.toUpperCase() === "PATH",
+		)?.[1] ??
+		""
+	).split(delimiter)) {
 		const folder = entry.replace(/^"|"$/g, "");
 		if (
 			!isAbsolute(folder) ||
@@ -92,6 +99,7 @@ export function manifest() {
 
 import type { Site } from "./browser.js";
 export type Config = {
+	testReports?: Record<string, Binding>;
 	visual?: import("./visual.js").Visual;
 	browser?: Site;
 	manager: string;
@@ -124,6 +132,7 @@ export function validate(c: Config) {
 	)
 		throw Error("Invalid configuration");
 	return {
+		testReports: validateBindings(c.testReports, c.checks),
 		visual: c.visual,
 		browser: c.browser,
 		manager: c.manager,
@@ -132,7 +141,7 @@ export function validate(c: Config) {
 		timeoutMs: c.timeoutMs,
 	};
 }
-const skip =
+export const skip =
 	/^(?:\.git|\.unbreak|node_modules|dist|build|out|coverage|target|vendor|\.next|\.nuxt|\.cache|\.turbo|\.venv|__pycache__|\.ssh|\.aws|\.gnupg|\.npmrc|\.yarnrc.*|\.netrc|\.pypirc|\.gitconfig|\.docker|\.kube|\.env.*|.*\.env\..*|\.yarn|\.pnpm-store|\.git-credentials|auth\.json|\.htpasswd|\.config|\.npm|\.azure|\.gcloud|\.envrc|\.tokens?|id_(?:rsa|dsa|ed25519|ecdsa).*|.*(?:secret|credential|password|token[s]?\.(?:json|txt|yaml|yml)|private[-_]?key).*|.*\.(?:pem|key|crt|p12|pfx|ppk|der|kdbx|jks|env|log|keystore))$/i;
 function gitMetadata() {
 	let current = process.cwd();
@@ -147,7 +156,20 @@ function gitMetadata() {
 		current = parent;
 	}
 }
-function hashFile(path: string, buffer: Buffer) {
+export function identity(s: import("node:fs").BigIntStats) {
+	if (!s.isFile()) throw Error("Expected regular file");
+	return [
+		s.dev,
+		s.ino,
+		s.mode,
+		s.nlink,
+		s.size,
+		s.birthtimeNs,
+		s.ctimeNs,
+		s.mtimeNs,
+	].join("/");
+}
+export function hashFile(path: string, buffer: Buffer, expected?: string) {
 	const fd = openSync(
 		path,
 		constants.O_RDONLY |
@@ -155,27 +177,30 @@ function hashFile(path: string, buffer: Buffer) {
 			(constants.O_NONBLOCK ?? 0),
 	);
 	try {
-		const before = fstatSync(fd);
-		if (!before.isFile()) throw Error("Expected regular file");
+		const before = fstatSync(fd, { bigint: true });
+		if (!before.isFile() || before.size > BigInt(Number.MAX_SAFE_INTEGER))
+			throw Error("Expected regular file");
+		if (expected && identity(before) !== expected) throw Error("Replaced file");
+		const size = Number(before.size);
 		const hash = createHash("sha256");
 		let total = 0;
-		while (total < before.size) {
+		while (total < size) {
 			const n = readSync(
 				fd,
 				buffer,
 				0,
-				Math.min(buffer.length, before.size - total),
+				Math.min(buffer.length, size - total),
 				null,
 			);
 			if (!n) break;
 			hash.update(buffer.subarray(0, n));
 			total += n;
 		}
-		const after = fstatSync(fd);
+		const after = fstatSync(fd, { bigint: true });
 		if (
-			total !== before.size ||
-			after.size !== before.size ||
-			before.mtimeMs !== after.mtimeMs
+			total !== size ||
+			identity(before) !== identity(after) ||
+			(expected && identity(lstatSync(path, { bigint: true })) !== expected)
 		)
 			throw Error("File changed during snapshot. Retry when writes finish.");
 		return hash.digest("hex");
@@ -183,7 +208,11 @@ function hashFile(path: string, buffer: Buffer) {
 		closeSync(fd);
 	}
 }
-export function files() {
+export function files(
+	visit?: (dir: string) => void,
+	read = hashFile,
+	scope?: (listing: string | null) => void,
+) {
 	const buffer = Buffer.allocUnsafe(128 * 1024);
 	const entries: [string, string][] = [];
 	const tracked = git("rev-parse", "--is-inside-work-tree")?.trim() === "true";
@@ -203,6 +232,7 @@ export function files() {
 			"Git unavailable or outside working tree; cannot safely apply ignore rules",
 		);
 	if (tracked && listing === null) throw Error("Cannot enumerate Git files");
+	scope?.(listing);
 	const allowed = listing === null ? null : new Set(listing.split("\0"));
 	const dirs = new Set<string>();
 	for (const file of allowed ?? []) {
@@ -213,6 +243,7 @@ export function files() {
 		}
 	}
 	function walk(dir: string) {
+		visit?.(dir || ".");
 		for (const e of readdirSync(dir || ".", { withFileTypes: true })) {
 			if (!tracked && (e.name === ".git" || e.name === ".gitignore"))
 				throw Error("Git unavailable for nested project");
@@ -220,11 +251,15 @@ export function files() {
 			const path = dir + e.name;
 			if (e.isDirectory() && (!allowed || dirs.has(path))) walk(`${path}/`);
 			else if (e.isFile() && (!allowed || allowed.has(path)))
-				entries.push([path, hashFile(path, buffer)]);
+				entries.push([path, read(path, buffer)]);
 		}
 	}
 	walk("");
-	return Object.fromEntries(entries);
+	// Directory iteration order is filesystem-dependent. Stable ordering also
+	// keeps comparison-context hashes identical across independent processes.
+	return Object.fromEntries(
+		entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+	);
 }
 export function compare(
 	a: Record<string, string>,
@@ -254,7 +289,13 @@ export type Result = {
 	code: number | null;
 	state: "missing" | "timeout" | "error" | "passed" | "failed";
 };
-export async function run(c: Config, script: string): Promise<Result> {
+export async function run(
+	c: Config,
+	script: string,
+	reportPath?: string,
+	signal?: AbortSignal,
+): Promise<Result> {
+	signal?.throwIfAborted();
 	if (!manifest().scripts.includes(script))
 		return { script, code: null, state: "missing" };
 	return new Promise((resolve) => {
@@ -264,13 +305,19 @@ export async function run(c: Config, script: string): Promise<Result> {
 			resolve({ script, state: "error", code: null });
 			return;
 		}
+		const env = { ...process.env };
+		for (const key of Object.keys(env))
+			if (key.toUpperCase() === "UNBREAK_TEST_REPORT") delete env[key];
+		if (reportPath) env.UNBREAK_TEST_REPORT = reportPath;
 		const child = spawn(bin, ["run", script], {
+			env,
 			stdio: "ignore",
 			windowsHide: true,
 			detached: !win,
 		});
 		let expired = false;
-		const timer = setTimeout(() => {
+		const terminate = () => {
+			if (expired) return;
 			expired = true;
 			if (child.pid) {
 				if (win) {
@@ -302,13 +349,17 @@ export async function run(c: Config, script: string): Promise<Result> {
 					} catch {}
 				child.kill();
 			}
-		}, c.timeoutMs);
+		};
+		const timer = setTimeout(terminate, c.timeoutMs);
+		signal?.addEventListener("abort", terminate, { once: true });
 		child.once("error", () => {
 			clearTimeout(timer);
+			signal?.removeEventListener("abort", terminate);
 			resolve({ script, code: null, state: "error" });
 		});
 		child.once("close", (code) => {
 			clearTimeout(timer);
+			signal?.removeEventListener("abort", terminate);
 			resolve({
 				script,
 				code,

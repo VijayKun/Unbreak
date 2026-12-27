@@ -171,3 +171,78 @@ Add an interactions array inside browser only after reviewing the application. T
 ```
 
 Run `unbreak flows run --interact` or pass --interact to scan and browser-enabled snapshot/check. Configuration alone cannot authorize clicks. Controls must be uniquely identified by role and exact accessible name. Visible is a data-testid expected to transition from hidden or absent to visible. Destinations must be configured routes. Interactions execute in order on the same source page after screenshots. Place navigation last. Keep ordinary link and native validity checks in flows. Review SECURITY.md before enabling clicks.
+
+## Individual Vitest cases
+
+Use a reviewed, single-run Vitest script such as `vitest run`. After init, merge this field into .unbreak/config.json with "test" in checks. Keep your other settings.
+
+```json
+{
+  "testReports": {
+    "test": { "format": "vitest-json", "scope": "unit" }
+  }
+}
+```
+
+Merge the conditional settings into the existing Vitest test options. A minimal vitest.config.mjs looks like this.
+
+```js
+const file = process.env.UNBREAK_TEST_REPORT
+export default { test: file ? { reporters: ["json"], outputFile: file } : {} }
+```
+
+Unbreak never edits scripts. Each mapped script gets its own temporary destination. Give each a distinct scope of 1–64 letters, digits, underscores or hyphens starting with a letter or digit. Use one full project per script. Change scope and take a fresh snapshot whenever filters, project selection or sharding change. A structurally valid partial run cannot always be distinguished from a complete run. Avoid watch mode and concurrent writers.
+
+```sh
+unbreak snapshot --trust
+# Save the baseline ID even if existing tests failed. Edit the project.
+unbreak check --trust --baseline <id>
+unbreak report --html
+unbreak prompt
+unbreak prompt --group <group-id> --json
+unbreak prompt --finding <finding-id>
+```
+
+A snapshot with known failures can exit 1. A comparison exits 1 for a verified regression, 2 for incomplete verification without a verified regression, otherwise 0. A new failing case without a prior pass is unverified at case level. A previously passing script that now fails still provides independent regression evidence. Matching failures are pre-existing, changed signatures are suspected and fixes are resolved. Missing, skipped or renamed previously executed cases lose coverage. A rename appears as removal and addition. Old snapshots support script comparisons. Capture a new baseline to enable case comparisons.
+
+Validated with Vitest 4.1.12 JSON. Other formats including Jest, TAP and JUnit retain exit checks when left unmapped. Missing project names use the configured scope for separation. Duplicate identities, collection errors, empty suites, inconsistent counts, stale reports and inputs above 16 MiB or 50,000 assertions per script prevent comparison. Retry instability can only be flagged if the reporter exposes attempts.
+
+For a case ID, rerun the named test file privately to inspect failures. To match a local Vitest JSON assertion exactly, compute the following in Node with the same scope, result, assertion and normalized project-relative file (forward slashes, lowercase on Windows). Keep any temporary reporter output private and remove it afterwards.
+
+```js
+import { createHash } from "node:crypto"
+const key = [1, "vitest-json", scope, result.projectName ?? "", file, assertion.ancestorTitles, assertion.title]
+const id = createHash("sha256").update(JSON.stringify(key)).digest("hex")
+```
+
+Prompt reads the latest check only. Rerun check after changes or another command that replaces the report. Selectors focus the repair while retaining uncertainty and prior failures as context. Review the omitted count, the full local JSON and any required authorization before following the suggested commands.
+
+## Watch mode
+
+Run `unbreak watch` after init and snapshot. It compares immediately, then watches for changes. It pins the newest baseline at startup unless you pass an ID. Taking another snapshot cannot move that selection. Changing or removing the pinned baseline prevents valid comparisons.
+
+| Option | Effect |
+|---|---|
+| `-b, --baseline <id>` | Pin an explicit snapshot |
+| `--debounce <ms>` | Quiet period after changes, default 300. Sustained changes trigger a scan after the greater of two seconds or this interval |
+| `--cooldown <ms>` | Minimum wait after verification, default 1000 |
+| `--trust` | Allow configured scripts to execute repeatedly |
+| `--browser` | Check the configured running site |
+| `--allow-origin <origin>` | Authorize this exact remote origin with browser mode |
+| `--interact` | Permit reviewed read-only interactions with browser mode |
+
+Both intervals accept whole milliseconds from 0 to 60000. Watch uses the existing script timeout. Visual checks and approvals remain separate commands.
+
+File counts compare to the pinned baseline. Active, new, previously reported and resolved counts track verified finding groups in this session. The first comparison treats all active groups as new. A changed finding identity can close one group and open another. Incomplete checks do not establish recovery for previous script or browser failures. The resolved test count compares to the baseline. After completion use `unbreak report --json` or `unbreak prompt` in another terminal. Avoid concurrent report writers.
+
+Stop with Ctrl+C or q followed by Enter. After a pause, review changes and start a fresh session. Exclude generated output through Git. Three successive runs with mid-check changes pause execution, even when external edits caused them. Server-only changes require a relevant local edit or manual verification.
+
+### Incremental and full verification
+
+Watch starts with an empty, in-memory cache. It checks the Git inventory and metadata of eligible files on every walk. Dirty or replaced files get new content hashes even when length and modification time are unchanged. A full reconciliation reads every eligible file again. The monitor prints its duration. Active verification uses a 15-second full-scan deadline. During idle time the first sweep checks metadata after about 15 seconds. The second sweep reads every byte at about 30 seconds. Active work, debounce and cooldown may defer these timers. A full pass with no new state does not rerun scripts or rewrite reports.
+
+Unexpected changes or unavailable notifications cause full scans. In degraded mode restart watch after repairing watcher limits. Inventory errors prevent publication. If a check is superseded, wait for the next completed report. A large reconciliation may delay a pending edit. For an independent full comparison use `unbreak check --baseline <id>` with the same reviewed verification permissions after stopping the watcher.
+
+## MCP stdio
+
+See the [MCP guide](mcp.md) for configuration, launch permissions and untested client examples. The `mcp` command supports `--root`, `--allow-verify`, `--trust`, `--browser`, `--interact` and `--allow-origin`. Agent-supplied tool arguments cannot enable these permissions. Run one writer per project and inspect stale or incomplete results.

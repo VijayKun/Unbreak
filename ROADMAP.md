@@ -6,11 +6,29 @@
 - Optional Playwright checks, explicit read-only interactions, masked screenshots, local approvals and offline reports.
 - Alpha validation matched 36 controlled outcomes on three small fixtures. See [measurements and limitations](docs/validation.md). The hosted matrix runs the core suites on nine OS and Node combinations and adds static validation to Ubuntu / Node 24.
 
-## Phase 4 candidates
+## v0.4.0 candidate
 
-1. Exercise larger projects and repeated cold and warm runs before setting performance budgets. Start with browser reuse across viewports and bounded report generation.
-2. Distinguish individual failing tests within a failing package script and identify newly introduced errors with the same signature.
-3. Calibrate readiness and screenshot tolerances across browser builds and OS fonts. Broaden coverage to server-rendered App Router routes and client navigation.
-4. Evaluate externally retained baseline integrity and recovery from interrupted writes.
+See the [Phase 4 engineering specification](docs/phase-4.md) for the comparison rules, corrective prompt contract and acceptance matrix.
 
-Preserve explicit script trust and interaction authorization. No stable release date or registry publication is planned here.
+1. Alpha matrix completed on bf94631. Verify the candidate independently.
+2. Detect newly failing individual Vitest cases even when the script already failed.
+3. Generate local, evidence-based corrective prompts for developer review.
+4. Require an independent, unaided installation and usage trial before considering npm publication.
+
+Dashboard work is deferred. Larger-project performance, browser calibration and externally retained baselines remain future work.
+
+## Phase 5 development
+
+Foreground monitoring adds pinned snapshots, serialized checks, execution pauses and reuse of local corrective prompts. Verify the hosted matrix before bumping the version. Follow up on large-tree scan cost, network filesystems and the [independent trial](docs/independent-trial.md).
+
+## Phase 5.5
+
+Incremental watch inventory and cancellable scans are implemented on the development branch. Next measure sustained use on additional filesystems and reduce full-scan CPU and memory before larger rollouts. The independent trial and hosted verification remain release checks.
+
+## Phase 6 development
+
+Validate MCP stdio, package installation and agent onboarding before release. Named client examples still require independent client testing.
+
+## Public beta readiness
+
+Complete the independent developer trial and final hosted matrix before merging. Investigate the intermittent watch prompt failure and validate additional agent clients. The candidate is not published.

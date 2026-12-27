@@ -248,3 +248,14 @@ it("refuses duplicate script execution and malformed success metadata", () => {
 		}),
 	).toThrow();
 }, 15000);
+it("produces sorted stable inventories regardless of file creation order", () => {
+	put("z-last.js", "z");
+	put("a-first.js", "a");
+	expect(cli("init").code).toBe(0);
+	const snap = JSON.parse(cli("snapshot", "--json").out);
+	const data = JSON.parse(
+		readFileSync(join(cwd, ".unbreak", snap.baseline + ".json"), "utf8"),
+	);
+	const names = Object.keys(data.files);
+	expect(names).toEqual([...names].sort());
+}, 30000);
