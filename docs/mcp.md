@@ -31,3 +31,19 @@ Cursor and Antigravity provide MCP server configuration. Consult the current [Cu
 ```
 
 After connecting, ask the agent to inspect status and the baseline, implement the requested feature, inspect a fresh verification, repair verified regressions while preserving unrelated edits, and verify against the original baseline. Review any requested script or browser authorization yourself. A connected client can use the server's operator-granted capabilities for the lifetime of that server.
+
+## Verification diagnostics
+
+Tool errors return isError with static text and structuredContent.error containing code and message. Unknown failures stay generic. No raw exception text is returned.
+
+| Code | Operator action |
+|---|---|
+| no_report | Run a compatible check. A snapshot or scan alone is insufficient. |
+| stale | Recheck the original baseline after edits or configuration changes. |
+| unauthorized | Start with --allow-verify for file-only verification if authorized. |
+| scripts_required | Review scripts before separately granting --trust. |
+| revoked | Review changed trust inputs and restart the server. Restoring a file does not restore authorization. |
+| busy | Wait for active verification. Verify writer state before handling any abandoned lock. |
+| unavailable | Inspect the local CLI privately. |
+
+Completed comparisons can still have incomplete coverage. Inspect exitCode, summary and diagnostics on verify, report and regressions. For browser_baseline select a snapshot with matching browser settings. For visual_omitted repeat the original CLI check with --visual. MCP does not perform visual verification. These messages do not grant permissions.

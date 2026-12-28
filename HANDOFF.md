@@ -1,3 +1,7 @@
+# 0.5.0-beta.3 reliability branch
+
+Unpublished development candidate based on 8f38b1a. See [reproduction and measurements](docs/beta-3-validation.md). Windows Node 24.20.0 and npm 11.19.0 reproduced the inherited npm option issue with the published package. The local candidate installed with fresh caches and retained --ignore-scripts. The full suite passed 66 tests during development. All 36 existing fixture scenarios matched. One repeat saw Windows EPERM removing the MCP cancellation fixture. The test now waits for lock acquisition and release and uses asynchronous cleanup retries. Verify the exact branch SHA in GitHub Actions, including the Windows Node 24 packaged install step. The read-only flow exception is opt-in. Direct navigation and interactive checks remain strict. MCP cannot run visual checks. No publication, merge or live deployment is authorized.
+
 # Beta packaging update
 
 See [final beta acceptance](docs/beta-validation.md) for the completed CI matrices, scoped Codex repair and watch repetitions. The [independent trial](docs/independent-trial.md) remains open. Earlier entries describe historical gates.
