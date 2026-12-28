@@ -41,6 +41,8 @@ Results compare script outcomes only. A failing suite can hide new failures. Run
 
 ## Optional browser verification
 
+Run `unbreak browser install` to install the pinned Playwright runtime if needed and download the Chromium shell. On npm 11, a parent process can pass an allow list through `npm_config_allow_scripts`. Project installs reject this option with EALLOWSCRIPTS. Unbreak removes this single inherited option only for the cache install and still passes `--ignore-scripts`. No npm configuration file is changed. If installation fails, distinguish npm registry access from browser download access and check cache permissions. Do not disable script policy.
+
 Run `unbreak browser install` once. Source builds use the development Playwright package. Packaged installs fetch the pinned Playwright version with npm into a user cache when needed. Both use the Chromium headless shell. Core commands require neither. Linux hosts may need Chromium system libraries.
 
 Start your application separately. Add the following **browser** property alongside manager, checks, protected and timeoutMs in .unbreak/config.json. Use public, stable labels and static paths only.
@@ -81,6 +83,22 @@ unbreak report --json
 Navigation checks verify a unique visible link, exact destination and successful GET. Validation checks inspect the initial native :invalid state of a labelled field. Neither submits forms or invokes click handlers. Both endpoints must be listed routes. A source page with configured required controls gets a shared hydration grace period of up to 1200 ms after the initial load delay. Scan and browser-enabled snapshots/checks include flows. The standalone flows command checks source pages and their configured assertions. Browser commands never start a server. Only package scripts require --trust.
 
 Use loopback or authorize a reviewed remote origin on each invocation with e.g. `unbreak scan --allow-origin https://staging.example.org`. Set the exact same origin in config without a trailing slash. Query strings, fragments, credentials, external redirects and arbitrary flow actions are unsupported. See [the security policy](../SECURITY.md) before testing remote applications.
+
+### Static exports and trailing slashes
+
+Start with the actual canonical path in both `browser.routes` and the flow. If Next.js emits `/work/` and your server redirects `/work`, configure `/work/` exactly. A redirect is still a failed direct route check.
+
+When both spellings are served directly, you can opt in per read-only link in .unbreak/config.json. This example is the browser section.
+
+```json
+{
+  "origin": "http://127.0.0.1:3000",
+  "routes": [{"path": "/"}, {"path": "/work"}],
+  "flows": [{"name": "portfolio", "from": "/", "link": "Work", "to": "/work", "allowTrailingSlash": true}]
+}
+```
+
+The default is exact. Only one terminal slash may differ. The actual link must pass a GET without redirects. Origin, credentials, query, fragment and all other path differences still matter. Interactive clicks and direct route checks remain exact. After changing the configuration, review a scan and capture a new browser baseline. Do not replace a trusted baseline just to silence a finding.
 
 ## Reading reports
 
@@ -156,6 +174,16 @@ A visual difference is a review warning. It does not independently set exit 1. A
 Threshold is the maximum changed area in percent, from 0 to 100. Route values override viewport values, followed by the project setting. Sensitivity sets pixelmatch's color distance tolerance from 0 to 1, with lower values detecting smaller changes. Both default to 0.1. Dimensions and structural changes independently trigger review. Rendering engines, fonts, responsive layout, ads, delayed hydration and moving masks may introduce false positives. Use the same browser build and OS, deterministic fixture data and a readiness selector.
 
 The offline HTML report is written to a unique .unbreak/report-*.html file. It embeds screenshots and must be kept private. Generated reports stay local and are excluded from Git.
+
+### Reading subtle changes
+
+A threshold of 1 means one percent, not a fraction of one pixel. Review starts strictly above the threshold. A change can be intentional or accidental regardless of size. Lower sensitivity **values** pick up subtler color differences. To inspect every counted pixel set threshold to 0, then calibrate sensitivity separately. Neither setting suppresses independent structural checks.
+
+In the portfolio fixture, changing a one-pixel border altered 1,424 pixels. At 1440 × 900 this was 0.1099% of the page but 2.0408% of the header. A 1% threshold requested review only for the header. Add `"components": {"header": "header"}` to the route to compare both. Check `unbreak visual diff` or `unbreak visual diff --json` for the last visual comparison. Every comparable item retains changed and percent, even within tolerance. Run `unbreak report --html` immediately after the check, before a different command replaces the report.
+
+Mask only unstable content such as `"mask": ["time", "#decorative-canvas"]`. Each selector must exist on every applicable route. Keep the masked area fixed in size and position. A mask also hides real changes inside it. For a canvas whose rendering matters, use deterministic data and a visible readiness selector instead. Use a new named baseline when changing capture scope.
+
+The standalone HTML embeds base64 PNGs for comparisons, including before, after and diff images. Base64 adds about one third to binary image size. Components add images alongside page captures. Reduce viewports or routes where appropriate and avoid fullPage on very long pages. Local PNG storage limits do not guarantee a small exported HTML file.
 
 ## Explicit interactions
 

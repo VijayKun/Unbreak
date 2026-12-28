@@ -8,6 +8,8 @@
 
 > **Experimental public beta.** Install with the explicit `@beta` tag. At the first public release, npm assigned both `latest` and `beta` to `0.5.0-beta.1` and rejected removal of `latest`. An untagged install may select experimental software. Independent developer acceptance is still pending.
 
+See the [browser installation and static export guide](https://github.com/VijayKun/Unbreak/blob/beta-3-reliability/docs/configuration.md#optional-browser-verification), [visual tolerance examples](https://github.com/VijayKun/Unbreak/blob/beta-3-reliability/docs/configuration.md#reading-subtle-changes) and [MCP diagnostics](https://github.com/VijayKun/Unbreak/blob/beta-3-reliability/docs/mcp.md#verification-diagnostics) for the beta.3 development candidate. The registry beta may differ.
+
 ## Try it in a project you trust
 
 Use Git, Node.js 22 or newer and npm. Start in a disposable checkout with a passing `npm test`. Add `.unbreak/` to `.gitignore` before capturing a baseline.

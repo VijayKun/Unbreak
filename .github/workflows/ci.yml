@@ -26,3 +26,20 @@ jobs:
       - name: Validate static site regressions
         if: matrix.os == 'ubuntu-latest' && matrix.node == 24
         run: node validation/run.mjs static
+      - name: Verify packaged browser install with isolated caches
+        if: matrix.os == 'windows-latest' && matrix.node == 24
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $dir = New-Item -Type Directory (Join-Path $env:RUNNER_TEMP 'unbreak-install')
+          $archive = npm pack --ignore-scripts --silent --pack-destination $dir.FullName
+          Set-Location $dir.FullName
+          npm init -y
+          npm install --ignore-scripts "./$archive"
+          $env:USERPROFILE = Join-Path $dir.FullName 'profile'
+          $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $dir.FullName 'browsers'
+          $env:npm_config_allow_scripts = 'example'
+          node node_modules/unbreak-cli/dist/cli.js browser install
+          if (!(Test-Path "$env:USERPROFILE/.cache/unbreak/playwright-*/node_modules/playwright/package.json")) { throw 'Playwright missing' }
+          if (!(Test-Path "$env:PLAYWRIGHT_BROWSERS_PATH/chromium_headless_shell-*")) { throw 'Chromium missing' }

@@ -15,6 +15,46 @@ import { prompt } from "./prompt.js";
 import type { Report } from "./report.js";
 import type { Config, compare } from "./project.js";
 
+const messages = {
+	no_report:
+		"No compatible check report. Run unbreak check with the reviewed scope, then retry.",
+	stale:
+		"Report or workspace changed. Repeat the same verification against the original baseline.",
+	visual_omitted:
+		"This baseline includes visual checks. Run the CLI check with --visual and the original reviewed scope. MCP verification does not compare screenshots.",
+	browser_baseline:
+		"No matching browser baseline. Select a snapshot with the same browser configuration or ask the operator to review and capture one with --browser.",
+	unauthorized:
+		"Verification is disabled. The operator must restart MCP with --allow-verify for file checks.",
+	scripts_required:
+		"Configured scripts require separate operator review and --trust at MCP startup.",
+	revoked:
+		"Execution permission revoked. Review changed trust inputs and restart MCP before retrying.",
+	busy: "Verification is already running or locked. Wait for the writer to finish before retrying.",
+	unavailable: "Operation unavailable. Inspect the local CLI.",
+};
+type Code = keyof typeof messages;
+class Diagnostic extends Error {
+	constructor(readonly code: Code) {
+		super(messages[code]);
+	}
+}
+function diagnostics(r: Report) {
+	const codes = new Set<Code>();
+	for (const f of r.findings) {
+		if (f.classification !== "unverified") continue;
+		if (f.method === "browser scope") codes.add("browser_baseline");
+		if (f.method === "visual coverage") codes.add("visual_omitted");
+	}
+	return codes.size
+		? {
+				diagnostics: Array.from(codes, (code) => ({
+					code,
+					message: messages[code],
+				})),
+			}
+		: {};
+}
 type Base = {
 	id: string;
 	time: string;
@@ -153,7 +193,7 @@ export async function serve(options: Options, api: API) {
 			// Inaccessible or malformed trust inputs also revoke authorization.
 		}
 		revoked = true;
-		throw Error("Authorization revoked. Restart after review.");
+		throw new Diagnostic("revoked");
 	};
 	const alive = new Set<AbortController>();
 	const safe = () => {
@@ -167,18 +207,27 @@ export async function serve(options: Options, api: API) {
 	};
 	const current = () => {
 		safe();
-		const r = api.read(".unbreak/report.json") as Report;
-		if (r.command !== "check" || !r.context || !r.baseline)
-			throw Error("No completed comparison");
+		let r: Report;
+		try {
+			r = api.read(".unbreak/report.json") as Report;
+		} catch {
+			throw new Diagnostic("no_report");
+		}
+		if (
+			r?.command !== "check" ||
+			!r.context ||
+			!r.baseline ||
+			r.context.version !== api.version
+		)
+			throw new Diagnostic("no_report");
 		const { checksum, ...rest } = r;
 		if (
 			checksum !== digest(rest) ||
-			r.context.version !== api.version ||
 			r.context.configuration !== digest(api.settings()) ||
 			r.context.inventory !== digest(api.files()) ||
 			r.context.baselineHash !== digest(api.baseline(r.baseline))
 		)
-			throw Error("Stale comparison");
+			throw new Diagnostic("stale");
 		if (r.visual) {
 			if (!lstatSync(".unbreak/visual").isDirectory())
 				throw Error("Unsafe visual directory");
@@ -193,7 +242,7 @@ export async function serve(options: Options, api: API) {
 				) ||
 				db.history.at(-1)?.parent === r.context.visualRevision
 			)
-				throw Error("Stale comparison");
+				throw new Diagnostic("stale");
 		}
 		return r;
 	};
@@ -205,15 +254,15 @@ export async function serve(options: Options, api: API) {
 			structuredContent: value as Record<string, unknown>,
 		};
 	};
-	const fail = () => ({
-		isError: true,
-		content: [
-			{
-				type: "text" as const,
-				text: "Operation unavailable, incomplete, stale or unauthorized. Inspect the local CLI.",
-			},
-		],
-	});
+	const fail = (cause?: unknown) => {
+		const code = cause instanceof Diagnostic ? cause.code : "unavailable";
+		const message = messages[code];
+		return {
+			isError: true,
+			structuredContent: { error: { code, message } },
+			content: [{ type: "text" as const, text: message }],
+		};
+	};
 	const server = new McpServer(
 		{ name: "unbreak", version: api.version },
 		{ capabilities: { tools: {} } },
@@ -243,8 +292,8 @@ export async function serve(options: Options, api: API) {
 					browserAuthorized: !!options.browser && !revoked,
 					authorizationRevoked: revoked,
 				});
-			} catch {
-				return fail();
+			} catch (error) {
+				return fail(error);
 			}
 		},
 	);
@@ -263,8 +312,8 @@ export async function serve(options: Options, api: API) {
 					scriptCount: b.results.length,
 					protectedCount: b.patterns.length,
 				});
-			} catch {
-				return fail();
+			} catch (error) {
+				return fail(error);
 			}
 		},
 	);
@@ -295,8 +344,8 @@ export async function serve(options: Options, api: API) {
 					})),
 					truncated: changes.length > 100,
 				});
-			} catch {
-				return fail();
+			} catch (error) {
+				return fail(error);
 			}
 		},
 	);
@@ -311,10 +360,11 @@ export async function serve(options: Options, api: API) {
 					time: r.time,
 					exitCode: r.exitCode,
 					summary: r.summary,
+					...diagnostics(r),
 					coverage: r.coverage,
 				});
-			} catch {
-				return fail();
+			} catch (error) {
+				return fail(error);
 			}
 		},
 	);
@@ -337,11 +387,12 @@ export async function serve(options: Options, api: API) {
 					baseline: r.baseline,
 					time: r.time,
 					summary: r.summary,
+					...diagnostics(r),
 					groups,
 					truncated: (r.groups?.length ?? 0) > 100,
 				});
-			} catch {
-				return fail();
+			} catch (error) {
+				return fail(error);
 			}
 		},
 	);
@@ -355,8 +406,8 @@ export async function serve(options: Options, api: API) {
 		async (a) => {
 			try {
 				return bounded(prompt(current(), a.selector));
-			} catch {
-				return fail();
+			} catch (error) {
+				return fail(error);
 			}
 		},
 	);
@@ -368,8 +419,9 @@ export async function serve(options: Options, api: API) {
 			inputSchema: selection,
 		},
 		async (a, ctx) => {
-			if (busy || !(options.allowVerify || options.trust || options.browser))
-				return fail();
+			if (busy) return fail(new Diagnostic("busy"));
+			if (!(options.allowVerify || options.trust || options.browser))
+				return fail(new Diagnostic("unauthorized"));
 			busy = true;
 			const owner = randomUUID();
 			let locked = false;
@@ -381,13 +433,19 @@ export async function serve(options: Options, api: API) {
 			try {
 				safe();
 				guardTrust();
-				writeFileSync(".unbreak/verification.lock", owner, {
-					flag: "wx",
-					mode: 0o600,
-				});
+				try {
+					writeFileSync(".unbreak/verification.lock", owner, {
+						flag: "wx",
+						mode: 0o600,
+					});
+				} catch (error) {
+					if ((error as NodeJS.ErrnoException).code === "EEXIST")
+						throw new Diagnostic("busy");
+					throw error;
+				}
 				locked = true;
 				if (api.settings().checks.length && !options.trust)
-					throw Error("Authorization required");
+					throw new Diagnostic("scripts_required");
 				const b = api.baseline(a.baseline);
 				if (!b) throw Error("No baseline");
 				const inventory = digest(api.files()),
@@ -400,7 +458,7 @@ export async function serve(options: Options, api: API) {
 					config !== digest(api.settings()) ||
 					base !== digest(api.baseline(b.id))
 				)
-					throw Error("Verification became stale");
+					throw new Diagnostic("stale");
 				abort.signal.throwIfAborted();
 				safe();
 				api.save(r);
@@ -409,10 +467,11 @@ export async function serve(options: Options, api: API) {
 					time: r.time,
 					exitCode: r.exitCode,
 					summary: r.summary,
+					...diagnostics(r),
 					coverage: r.coverage,
 				});
-			} catch {
-				return fail();
+			} catch (error) {
+				return fail(error);
 			} finally {
 				if (locked)
 					try {

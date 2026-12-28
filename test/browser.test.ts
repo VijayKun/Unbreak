@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { expect, it } from "vitest";
-import { authorize, type Site } from "../src/browser.js";
+import { authorize, capture, matchesLink, type Site } from "../src/browser.js";
 import type { Report } from "../src/report.js";
 
 const site: Site = {
@@ -206,3 +206,76 @@ it("compares a controlled web application without submitting forms or recording 
 		rmSync(cwd, { recursive: true, force: true });
 	}
 }, 120000);
+
+it("only allows one optional final slash on the same exact destination", () => {
+	const url = "https://example.org/work";
+	expect(matchesLink(`${url}/`, url, "/work")).toBe(false);
+	expect(matchesLink(`${url}/`, url, "/work", true)).toBe(true);
+	expect(matchesLink(url, `${url}/`, "/work/", true)).toBe(true);
+	for (const href of [
+		`${url}//`,
+		`${url}?a=1`,
+		`${url}/#a`,
+		`${url}s/`,
+		"http://example.org/work/",
+		"https://other.invalid/work/",
+		"https://user@example.org/work/",
+		"https://example.org:123/work/",
+	])
+		expect(matchesLink(href, url, "/work", true)).toBe(false);
+	expect(() =>
+		authorize({
+			...site,
+			flows: [
+				{
+					name: "x",
+					link: "X",
+					from: "/",
+					to: "/dashboard",
+					allowTrailingSlash: "yes" as unknown as boolean,
+				},
+			],
+		}),
+	).toThrow();
+});
+it("probes the actual slash variant and never follows its redirect", async () => {
+	const seen: string[] = [];
+	const server = createServer((req, res) => {
+		seen.push(req.url ?? "");
+		if (req.url === "/work/") {
+			res.writeHead(302, { location: "/unsafe" }).end();
+			return;
+		}
+		res.setHeader("Content-Type", "text/html");
+		res.end('<a href="/work/">Work</a>');
+	});
+	await new Promise<void>((ok) => server.listen(0, "127.0.0.1", ok));
+	try {
+		const addr = server.address();
+		if (!addr || typeof addr === "string") throw Error();
+		const result = await capture(
+			{
+				origin: `http://127.0.0.1:${addr.port}`,
+				routes: [{ path: "/" }, { path: "/work" }],
+				flows: [
+					{
+						name: "work",
+						link: "Work",
+						from: "/",
+						to: "/work",
+						allowTrailingSlash: true,
+					},
+				],
+			},
+			undefined,
+			true,
+		);
+		expect(
+			result.probes.find((p) => p.method === "navigation work"),
+		).toMatchObject({ ok: false, actual: "HTTP 302" });
+		expect(seen).toContain("/work/");
+		expect(seen).not.toContain("/unsafe");
+	} finally {
+		server.close();
+	}
+}, 30000);

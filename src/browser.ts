@@ -25,6 +25,11 @@ export function install() {
 	};
 	if (!runtime()) {
 		mkdirSync(cache, { recursive: true });
+		// npm 11 rejects the inherited exec-only allow list for local installs.
+		// Keep all other npm policy settings and unconditionally disable hooks.
+		const env = { ...options.env } as NodeJS.ProcessEnv;
+		for (const key of Object.keys(env))
+			if (/^npm_config_allow[_-]scripts$/i.test(key)) delete env[key];
 		if (
 			spawn.sync(
 				"npm",
@@ -37,10 +42,12 @@ export function install() {
 					cache,
 					`playwright@${version}`,
 				],
-				{ ...options, cwd: cache },
+				{ ...options, env, cwd: cache },
 			).status !== 0
 		)
-			throw Error("Cannot install optional Playwright package");
+			throw Error(
+				"Cannot install optional Playwright package. Check npm access and policy, then retry unbreak browser install.",
+			);
 	}
 	const req = runtime();
 	if (
@@ -56,7 +63,9 @@ export function install() {
 			options,
 		).status !== 0
 	)
-		throw Error("Browser installation failed");
+		throw Error(
+			"Browser installation failed. Check Chromium download access and cache permissions, then retry unbreak browser install.",
+		);
 }
 const roles = [
 	"link",
@@ -76,7 +85,13 @@ const roles = [
 type Role = (typeof roles)[number];
 type Required = { role: Role; name: string } | { testId: string };
 export type Flow =
-	| { name: string; from: string; link: string; to: string }
+	| {
+			name: string;
+			from: string;
+			link: string;
+			to: string;
+			allowTrailingSlash?: boolean;
+	  }
 	| { name: string; from: string; invalid: string };
 export type Interaction = {
 	from: string;
@@ -111,6 +126,17 @@ const pathOK = (s: string) =>
 	/^\/(?!\/)[\w./-]*$/.test(s) &&
 	!unsafeAction.test(s) &&
 	!s.split("/").some((x) => x === ".." || x === ".");
+// Only a single terminal slash on an otherwise identical configured URL may differ.
+export function matchesLink(
+	href: string,
+	expected: string,
+	path: string,
+	allow = false,
+) {
+	if (href === expected) return true;
+	if (!allow || path === "/" || path.endsWith("//")) return false;
+	return href === (path.endsWith("/") ? expected.slice(0, -1) : `${expected}/`);
+}
 export function validateSite(s: Site) {
 	const fail = () => {
 		throw Error(
@@ -165,7 +191,10 @@ export function validateSite(s: Site) {
 		fail();
 	for (const f of flows)
 		if (
-			Object.keys(f).length !== ("invalid" in f ? 3 : 4) ||
+			Object.keys(f).length !==
+				("invalid" in f ? 3 : "allowTrailingSlash" in f ? 5 : 4) ||
+			("allowTrailingSlash" in f &&
+				("invalid" in f || typeof f.allowTrailingSlash !== "boolean")) ||
 			!safe(f.name) ||
 			!paths.has(f.from) ||
 			("invalid" in f
@@ -482,15 +511,19 @@ export async function capture(
 								name: f.link,
 								exact: true,
 							});
-							const matches =
-								(await link.count()) === 1 &&
-								(await link.isVisible()) &&
-								(await link.evaluate(
-									(el) => (el as HTMLAnchorElement).href,
-								)) === url(f.to);
+							const href =
+								(await link.count()) === 1 && (await link.isVisible())
+									? await link.evaluate((el) => (el as HTMLAnchorElement).href)
+									: "";
+							const matches = matchesLink(
+								href,
+								url(f.to),
+								f.to,
+								f.allowTrailingSlash,
+							);
 							const res = matches
 								? await context.request
-										.get(url(f.to), { maxRedirects: 0, timeout })
+										.get(href, { maxRedirects: 0, timeout })
 										.catch(() => null)
 								: null;
 							probe(

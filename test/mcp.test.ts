@@ -1,7 +1,14 @@
-import { it, expect } from "vitest";
+import { it, expect, vi } from "vitest";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
-import { mkdtempSync, symlinkSync, writeFileSync, rmSync } from "node:fs";
+import { rm } from "node:fs/promises";
+import {
+	existsSync,
+	mkdtempSync,
+	symlinkSync,
+	writeFileSync,
+	rmSync,
+} from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
@@ -44,9 +51,11 @@ it("serves bounded inspection over real MCP stdio and rejects unauthorized execu
 			initialized: true,
 			scriptExecutionAuthorized: false,
 		});
-		expect(
-			(await client.callTool({ name: "verify", arguments: {} })).isError,
-		).toBe(true);
+		const denied = await client.callTool({ name: "verify", arguments: {} });
+		expect(denied.isError).toBe(true);
+		expect(denied.structuredContent).toMatchObject({
+			error: { code: "unauthorized" },
+		});
 		expect(
 			(
 				await client.callTool({
@@ -58,6 +67,10 @@ it("serves bounded inspection over real MCP stdio and rejects unauthorized execu
 		expect(
 			(await client.callTool({ name: "report", arguments: {} })).isError,
 		).toBe(true);
+		expect(
+			(await client.callTool({ name: "report", arguments: {} }))
+				.structuredContent,
+		).toMatchObject({ error: { code: "no_report" } });
 		const base = await client.callTool({ name: "baseline", arguments: {} });
 		expect(base.structuredContent).toHaveProperty("id");
 		writeFileSync(join(dir, ".env"), "SYNTHETIC_SECRET_VALUE");
@@ -77,6 +90,9 @@ it("serves bounded inspection over real MCP stdio and rejects unauthorized execu
 		expect(
 			(await client.callTool({ name: "report", arguments: {} })).isError,
 		).toBe(true);
+		const stale = await client.callTool({ name: "report", arguments: {} });
+		expect(stale.structuredContent).toMatchObject({ error: { code: "stale" } });
+		expect(JSON.stringify(stale)).not.toContain("SYNTHETIC_SECRET_VALUE");
 		await client.close();
 		const approved = new Client({ name: "approved", version: "1" });
 		try {
@@ -101,6 +117,9 @@ it("serves bounded inspection over real MCP stdio and rejects unauthorized execu
 				approved.callTool({ name: "verify", arguments: {} }),
 				approved.callTool({ name: "verify", arguments: {} }),
 			]);
+			expect(
+				[first, second].find((x) => x.isError)?.structuredContent,
+			).toMatchObject({ error: { code: "busy" } });
 			expect([first, second].filter((x) => x.isError).length).toBe(1);
 			writeFileSync(
 				join(dir, "package.json"),
@@ -141,15 +160,30 @@ it("serves bounded inspection over real MCP stdio and rejects unauthorized execu
 				{ name: "verify", arguments: {} },
 				{ signal: ctl.signal },
 			);
-			setTimeout(() => ctl.abort(), 300);
-			await expect(pending).rejects.toThrow();
-			await new Promise((r) => setTimeout(r, 1000));
+			const lock = join(dir, ".unbreak/verification.lock");
+			const rejected = expect(pending).rejects.toThrow();
+			try {
+				await vi.waitFor(() => expect(existsSync(lock)).toBe(true), {
+					timeout: 10000,
+				});
+			} finally {
+				ctl.abort();
+			}
+			await rejected;
+			await vi.waitFor(() => expect(existsSync(lock)).toBe(false), {
+				timeout: 10000,
+			});
 		} finally {
 			await cancellable.close();
 		}
 	} finally {
 		await client.close();
-		rmSync(dir, { recursive: true, force: true, maxRetries: 10 });
+		await rm(dir, {
+			recursive: true,
+			force: true,
+			maxRetries: 20,
+			retryDelay: 100,
+		});
 	}
 }, 60000);
 it("refuses a symlinked data directory", () => {
@@ -203,6 +237,10 @@ it("revokes execution when a Git-ignored script entry point changes", async () =
 			(await client.callTool({ name: "verify", arguments: {} })).isError,
 		).not.toBe(true);
 		writeFileSync(join(dir, "runner.cjs"), "process.exit(1)");
+		expect(
+			(await client.callTool({ name: "verify", arguments: {} }))
+				.structuredContent,
+		).toMatchObject({ error: { code: "revoked" } });
 		expect(
 			(await client.callTool({ name: "verify", arguments: {} })).isError,
 		).toBe(true);

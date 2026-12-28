@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0-beta.3 — unreleased
+
+- Keep lifecycle scripts disabled while installing optional Playwright under inherited npm allow-list settings.
+- Allow a single trailing slash difference on explicitly configured read-only link flows.
+- Explain MCP authorization, report freshness, missing browser coverage and omitted visual checks.
+- Document component-level comparisons and within-tolerance evidence.
+
 ## 0.5.0-beta.1 — unreleased
 
 - Prepare the package as `unbreak-cli` and retain the `unbreak` executable.
