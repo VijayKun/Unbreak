@@ -67,3 +67,7 @@ The writer rejects linked files and unexpected directory links, validates syntax
 ## Verification profiles
 
 Profiles never grant script, interaction, browser or remote access. Quick checks files only. A narrower report replaces the latest report and cannot attest to skipped layers. Inspect verification.profile, layers and incomplete before relying on a result. Profile selection cannot upgrade MCP operator grants. Run Full in the foreground CLI. Neither watch nor MCP authorizes screenshot capture through a profile.
+
+## Compact exports
+
+Compact HTML contains private screenshots, including hidden and filtered items. Keep it local. A fixed script authorized by a SHA-256 content security policy restores repeated images and filters cards. Report values are escaped as data and never inserted into script source. External resources are blocked. Only open trusted exports. The standard export remains script-free. A shared browser process lasts one capture operation, with fresh contexts and unchanged origin and interaction restrictions.

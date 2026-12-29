@@ -129,3 +129,7 @@ Restart the server and check for seven tools: `status`, `baseline`, `diff`, `rep
 ## License
 
 [MIT](https://github.com/VijayKun/Unbreak/blob/main/LICENSE) © 2026 Unbreak contributors.
+
+## Reviewing a comparison
+
+Run `unbreak check --quick` for a complete content scan without scripts. Named checks show elapsed comparison time and separate new, pre-existing and incomplete observations. Interactive stage updates go to stderr. Use `--json` for automation. After a visual check, use `unbreak report --html --compact` for a private offline copy with filters and lossless image reuse. Use `unbreak report --html` for script-free viewing. See [profiles](docs/profiles.md).

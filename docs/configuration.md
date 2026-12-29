@@ -284,3 +284,9 @@ See [project-local client settings](connect.md) for stdio configuration location
 ## Verification scope
 
 [Quick, Standard and Full](profiles.md) select per-invocation coverage. No settings migration is required.
+
+## Local report options
+
+Run `unbreak report --html --compact` after the desired check. Each unique PNG is integrity checked and embedded once. JavaScript must be enabled to display duplicates and filters. Route, viewport, component and changed/review controls filter comparison cards. Severity filters findings and groups. Totals always describe the original report. Zero changed pixels can still require structural review. Within tolerance means the configured policy accepted a difference. Filters never approve evidence or alter JSON. The default HTML works without scripts.
+
+Named checks add elapsedMs for comparison through assessment, excluding CLI startup and final persistence. Live stages appear on interactive stderr outside CI, except with --json. The concise view counts pre-existing observations and unchanged images. Use report --json for individual records.

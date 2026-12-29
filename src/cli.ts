@@ -298,12 +298,20 @@ cli
 	.description("Show last completed verification")
 	.option("--json")
 	.option("--html", "Write a standalone local HTML report")
+	.option(
+		"--compact",
+		"Deduplicate PNGs and enable offline filters with --html",
+	)
 	.action((opts) => {
+		if (opts.compact && !opts.html) throw Error("--compact requires --html");
 		directory();
 		const data = read(".unbreak/report.json");
 		if (opts.html) {
 			const file = `.unbreak/report-${randomUUID()}.html`;
-			writeFileSync(file, html(data), { flag: "wx", mode: 0o600 });
+			writeFileSync(file, html(data, opts.compact), {
+				flag: "wx",
+				mode: 0o600,
+			});
 			console.log(file);
 		} else display(data, opts.json);
 	});
@@ -701,7 +709,27 @@ profiles(verification("check"))
 	.description("Compare files, scripts and optional browser checks")
 	.option("-b, --baseline <id>", "Snapshot ID from status, defaults to newest")
 	.action(async (o) => {
-		finish(await comparison({ ...o, profile: select(o) }), o.json);
+		const profile = select(o);
+		const live = profile && process.stderr.isTTY && !o.json && !process.env.CI;
+		const start = performance.now();
+		const stage = (name: string) => {
+			if (live)
+				process.stderr.write(
+					"\r\x1b[2K" +
+						profile +
+						" · " +
+						name +
+						" · " +
+						((performance.now() - start) / 1000).toFixed(1) +
+						"s",
+				);
+		};
+		try {
+			const result = await comparison({ ...o, profile }, undefined, stage);
+			finish(result, o.json);
+		} finally {
+			if (live) process.stderr.write("\r\x1b[2K");
+		}
 	});
 
 import { interval, monitor, type Session } from "./watch.js";
@@ -760,7 +788,10 @@ async function comparison(
 		revision?: string;
 	},
 	session?: Session,
+	stage?: (name: string) => void,
 ) {
+	const start = performance.now();
+	stage?.("Baseline");
 	const c = settings(),
 		profile = o.profile,
 		quick = profile === "quick",
@@ -791,6 +822,7 @@ async function comparison(
 			browser: "missing snapshot",
 			visual: "missing snapshot",
 		});
+		missing.elapsedMs = Math.round(performance.now() - start);
 		return missing;
 	}
 	if (!b)
@@ -830,6 +862,7 @@ async function comparison(
 		else if (layers.browser) gap("visual", "unavailable or incompatible");
 		o = { ...o, browser: !layers.browser, visual: !layers.visual };
 	}
+	stage?.("File inventory");
 	const inventory =
 		session?.inventory ??
 		(profile && Object.keys(b.files).length >= 768
@@ -911,6 +944,7 @@ async function comparison(
 			);
 	}
 	if (!quick && !layers.scripts) {
+		stage?.("Script checks");
 		if (session && !o.trust && c.checks.length) {
 			layers.scripts = "requires --trust";
 			layers.individualTests = "scripts skipped";
@@ -960,6 +994,8 @@ async function comparison(
 	}
 	let persist: (() => void) | undefined;
 	try {
+		if (o.browser || o.visual)
+			stage?.(o.visual ? "Browser and screenshots" : "Browser");
 		persist = o.visual
 			? await visual(
 					r,
@@ -1010,6 +1046,8 @@ async function comparison(
 			"no scripts or browser scope omitted",
 			"unverified",
 		);
+	stage?.("Report");
+	if (profile) r.elapsedMs = Math.round(performance.now() - start);
 	r.verification = describe(r, profile, layers);
 	if (r.visual) r.context.visualRevision = r.visual.base;
 	group(r);

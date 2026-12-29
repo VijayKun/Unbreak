@@ -147,3 +147,11 @@ Before version bump: all 24 tests passed. Compiled CLI detected a synthetic colo
 Phase 3.5 audit milestone. Confirmed the starting remote commit, inspected CLI, browser, visual, report, storage and tests. Added bounded hashing, safe executable resolution on Windows, exclusive configuration writers, browser response disposal and delayed control checks. Production dependency audit reported no known vulnerabilities. Framework validation is isolated in validation/.
 
 See [watch measurements](docs/watch-validation.md). Median burst latency reached 8.42 seconds on the large fixture. Prioritize scan cost before larger rollouts.
+
+## v0.6 Phase 4 development candidate
+
+Based on b1ba7ad2512a207f4c26d03270d9baf3edcfe02f. See [measurements and caveats](docs/performance.md). Development version stays 0.6.0-dev.0. CLI comparison now overlaps file opens, reuses a browser within one capture and supports opt-in compact local reports. No new permissions. Watch still owns its inventory worker. Prompt output uses a small script name allowlist and counts changed and protected paths.
+
+Windows Node 24 local lint (informational style suggestions), strict typecheck, build, 97 tests and all 36 controlled cases passed. Clean archive installation with and without optional packages passed static snapshot and Quick. The archived field report rendered offline with 72 matching image hashes. Two local suites exercised MCP cancellation and evidence timeout cleanup without reproducing the Windows lock. Historical errors occurred during temporary directory removal. Attribution to a browser, worker or another process remains unproven. Browser fixture removal now awaits bounded retries and still throws on exhaustion.
+
+Inspect Actions for this commit before acceptance. Phase 3 attempts 1 and 2 lacked macOS hosted runners for Node 24/26. Attempt 3 passed macOS Node 24 with 26 still queued at the time of writing. No merge, publication, tags or production changes.

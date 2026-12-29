@@ -70,7 +70,7 @@ async function watch(cwd, n) {
 	const until = async (test) => {
 		const t = Date.now();
 		while (!test()) {
-			if (Date.now() - t > 60000) throw Error(out.slice(-200));
+			if (Date.now() - t > 240000) throw Error(out.slice(-200));
 			await wait(10);
 		}
 	};
@@ -122,7 +122,9 @@ try {
 				);
 		}
 	} else {
-		for (const n of [100, 1000, 5000, 10000]) {
+		for (const n of process.argv[3] === "--large"
+			? [50000]
+			: [100, 1000, 5000, 10000]) {
 			const cwd = mkdtempSync(join(temp, "git-"));
 			assert.equal(spawnSync("git", ["init", "-q"], { cwd }).status, 0);
 			writeFileSync(

@@ -1,5 +1,13 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	renameSync,
+	statSync,
+	utimesSync,
+	writeFileSync,
+} from "node:fs";
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -109,6 +117,7 @@ it("runs every authorized script once, keeps legacy behavior and classifies fail
 	expect(readFileSync(join(cwd, ".unbreak/calls"), "utf8")).toBe("xxx");
 	put("test.cjs", "process.exit(1)");
 	expect(call("check", "--standard", "--trust").code).toBe(1);
+	expect(call("prompt").data.prompt).toContain('"script":"test"');
 }, 30000);
 
 it("rehashes warm large inventories and detects same-size edits", () => {
@@ -121,4 +130,22 @@ it("rehashes warm large inventories and detects same-size edits", () => {
 	put("item12.js", "c");
 	put("item13.js", "b");
 	expect(call("check", "--quick").data.changes).toHaveLength(2);
+}, 60000);
+
+it("checks the full inventory after rename and preserved timestamp writes", () => {
+	for (let i = 0; i < 780; i++) put("p" + i + ".js", "a");
+	expect(call("snapshot", "--trust").code).toBe(0);
+	const path = join(cwd, "p5.js"),
+		time = statSync(path).mtime;
+	put("p5.js", "b");
+	utimesSync(path, time, time);
+	renameSync(join(cwd, "p6.js"), join(cwd, "renamed.js"));
+	put(".env", "synthetic");
+	const r = call("check", "--quick").data;
+	expect(r.elapsedMs).toBeGreaterThan(0);
+	expect(r.changes.map((x: { path: string }) => x.path).sort()).toEqual([
+		"p5.js",
+		"p6.js",
+		"renamed.js",
+	]);
 }, 60000);

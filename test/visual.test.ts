@@ -1,8 +1,11 @@
 import { execFile } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { chromium } from "playwright";
 import { PNG } from "pngjs";
 import { expect, it } from "vitest";
 import { html } from "../src/html.js";
@@ -191,6 +194,35 @@ it("checks responsive UI, private masks, interaction policy, history and explici
 		const page = readFileSync(join(cwd, file), "utf8");
 		expect(page).toContain("data:image/png;base64,");
 		expect(page).toContain("mobile");
+		const compact = (await cli("report", "--html", "--compact")).trim();
+		const browser = await chromium.launch();
+		try {
+			const offline = await browser.newPage();
+			await offline.context().setOffline(true);
+			await offline.goto(pathToFileURL(join(cwd, compact)).href);
+			await offline.evaluate(() =>
+				Promise.all(Array.from(document.images, (img) => img.decode())),
+			);
+			expect(await offline.locator("img").count()).toBe(
+				(page.match(/<img /g) ?? []).length,
+			);
+			await offline.selectOption("#viewport", "mobile");
+			expect(
+				await offline.locator('[data-viewport="mobile"]:visible').count(),
+			).toBeGreaterThan(0);
+			expect(
+				await offline
+					.locator('[data-viewport]:not([data-viewport="mobile"]):visible')
+					.count(),
+			).toBe(0);
+			await offline.check("#changed");
+			expect(await offline.locator('[data-changed="no"]:visible').count()).toBe(
+				0,
+			);
+		} finally {
+			await browser.close();
+		}
+
 		expect(
 			(await run("visual", "approve", "--run", "wrong", mobile.shot.key)).code,
 		).toBe(2);
@@ -244,7 +276,12 @@ it("checks responsive UI, private masks, interaction policy, history and explici
 	} finally {
 		server.close();
 		server.closeAllConnections();
-		rmSync(cwd, { recursive: true, force: true });
+		await rm(cwd, {
+			recursive: true,
+			force: true,
+			maxRetries: 10,
+			retryDelay: 100,
+		});
 	}
 }, 180000);
 it("only activates approved tabs and accordions, never form submit controls", async () => {
@@ -284,6 +321,60 @@ it("only activates approved tabs and accordions, never form submit controls", as
 		).toEqual([true, true, false]);
 		expect(writes).toBe(0);
 	} finally {
+		server.close();
+		server.closeAllConnections();
+	}
+}, 30000);
+
+it("retains grayscale evidence for byte-identical inputs", () => {
+	const data = png(3, 3),
+		d = difference(data, data);
+	expect(d.regions).toEqual([]);
+	expect([...PNG.sync.read(d.image).data.subarray(0, 4)]).toEqual([
+		247, 247, 247, 255,
+	]);
+});
+
+it("reuses Chromium but discards page state between viewport captures", async () => {
+	const { capture } = await import("../src/browser.js");
+	const server = createServer((_, res) => {
+		res.setHeader("Content-Type", "text/html");
+		res.end("<main>ok</main>");
+	});
+	await new Promise<void>((ok) => server.listen(0, "127.0.0.1", ok));
+	const session: { browser?: import("playwright").Browser } = {};
+	try {
+		const a = server.address();
+		if (!a || typeof a === "string") throw Error("missing port");
+		const observations: (string | null)[] = [];
+		const run = (width: number) =>
+			capture(
+				{ origin: "http://127.0.0.1:" + a.port, routes: [{ path: "/" }] },
+				undefined,
+				false,
+				{
+					session,
+					viewport: { width, height: 800 },
+					inspect: async (page) => {
+						observations.push(
+							await page.evaluate(() => {
+								const previous = localStorage.getItem("marker");
+								localStorage.setItem("marker", "written");
+								return previous;
+							}),
+						);
+					},
+				},
+			);
+		await run(1024);
+		const first = session.browser;
+		expect(first?.isConnected()).toBe(true);
+		await run(480);
+		expect(session.browser).toBe(first);
+		expect(first?.contexts()).toHaveLength(0);
+		expect(observations).toEqual([null, null]);
+	} finally {
+		await session.browser?.close();
 		server.close();
 		server.closeAllConnections();
 	}

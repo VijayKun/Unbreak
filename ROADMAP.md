@@ -36,3 +36,7 @@ Complete the independent developer trial and final hosted matrix before merging.
 ## 0.6 development · Phase 3
 
 Quick, Standard and Full checks, scope reporting, Quick and Standard watch and bounded MCP profile selection. Continue profiling large working trees, especially startup costs and Windows I/O. Full visual automation in long-lived clients requires separate review.
+
+## v0.6 Phase 4
+
+Validate bounded file opens and compact exports across hosted runners. Extend measurements to large binary files, network filesystems and repeated independent cold starts. Keep browser reuse scoped to one invocation.

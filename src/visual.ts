@@ -285,40 +285,47 @@ export async function visual(
 	const routes = site.routes.filter((p) =>
 		c.routes.some((rule) => rule.path === p.path),
 	);
-	for (const [index, view] of views.entries()) {
-		const include = combined && index === 0;
-		const target = include
-			? site
-			: { ...site, routes, flows: [], apis: [], interactions: [] };
-		const observed = await capture(target, o.allowOrigin, false, {
-			viewport: { width: view.width, height: view.height },
-			interact: o.interact,
-			inspect: async (page, path) => {
-				const rule = c.routes.find((rule) => rule.path === path);
-				if (rule) await shoot(page, site, c, rule, view, shots);
-			},
-		});
-		if (include) r.browser = observed;
-		for (const p of routes)
-			if (
-				!shots.some(
-					(s) => s.path === p.path && s.view === view && s.component === "page",
-				) ||
-				observed.probes.some(
-					(q) => q.route === p.path && q.method === "load" && !q.ok,
-				)
-			) {
-				incomplete = true;
-				add(
-					r,
-					p.path,
-					`visual ${view.name}`,
-					"complete screenshot",
-					"capture unavailable",
-					"Check HTTP status, masks, fonts, readiness, timeout and storage",
-					"unverified",
-				);
-			}
+	const session: { browser?: import("playwright").Browser } = {};
+	try {
+		for (const [index, view] of views.entries()) {
+			const include = combined && index === 0;
+			const target = include
+				? site
+				: { ...site, routes, flows: [], apis: [], interactions: [] };
+			const observed = await capture(target, o.allowOrigin, false, {
+				session,
+				viewport: { width: view.width, height: view.height },
+				interact: o.interact,
+				inspect: async (page, path) => {
+					const rule = c.routes.find((rule) => rule.path === path);
+					if (rule) await shoot(page, site, c, rule, view, shots);
+				},
+			});
+			if (include) r.browser = observed;
+			for (const p of routes)
+				if (
+					!shots.some(
+						(s) =>
+							s.path === p.path && s.view === view && s.component === "page",
+					) ||
+					observed.probes.some(
+						(q) => q.route === p.path && q.method === "load" && !q.ok,
+					)
+				) {
+					incomplete = true;
+					add(
+						r,
+						p.path,
+						`visual ${view.name}`,
+						"complete screenshot",
+						"capture unavailable",
+						"Check HTTP status, masks, fonts, readiness, timeout and storage",
+						"unverified",
+					);
+				}
+		}
+	} finally {
+		await session.browser?.close();
 	}
 	if (
 		!incomplete &&
