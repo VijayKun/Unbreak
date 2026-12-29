@@ -553,6 +553,28 @@ async function snapshot(
 		);
 	} else finish(r, !!o.json);
 }
+for (const cmd of ["connect", "disconnect"]) {
+	const action = cli
+		.command(`${cmd} [client]`)
+		.description(
+			cmd === "connect"
+				? "Preview project-local MCP registration"
+				: "Preview removal of a matching local registration",
+		)
+		.option("--dry-run", "Preview only, even with --yes")
+		.option("--json", "Structured output")
+		.option("--yes", "Confirm the previewed change");
+	if (cmd === "connect")
+		action
+			.option("--list", "Inspect local client configurations")
+			.option("--allow-verify", "Allow verification and report writes")
+			.option("--trust", trust)
+			.option("--browser", "Allow configured local browser verification");
+	action.action(async (name, o) => {
+		const { connect } = await import("./connect.js");
+		connect(name, o, cmd === "disconnect", settings);
+	});
+}
 cli
 	.command("doctor")
 	.description("Read-only readiness checks; no project scripts")

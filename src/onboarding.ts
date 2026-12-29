@@ -509,32 +509,24 @@ export async function diagnose(
 		true,
 	);
 
-	let declared = false;
-	let configured = false;
-	const client = stat(".mcp.json");
-	if (client)
-		try {
-			const entry = guardedJSON(".mcp.json", 1024 * 1024).mcpServers?.unbreak;
-			declared = entry !== undefined;
-			configured =
-				typeof entry?.command === "string" &&
-				!!entry.command &&
-				Array.isArray(entry.args) &&
-				entry.args.includes("mcp");
-		} catch {}
-	check(
-		"mcp configuration",
-		configured,
-		"Project stdio entry detected; review command, root and permissions.",
-		client
-			? "Check .mcp.json mcpServers.unbreak command and args."
-			: "No project .mcp.json. Configure unbreak mcp in your client if needed.",
-		!declared,
-	);
+	const { clientStatus } = await import("./connect.js");
+	const clients = clientStatus();
+	for (const client of clients) {
+		const bad = ["invalid", "conflict"].includes(client.configuration);
+		check(
+			client.client,
+			!bad && client.configuration === "configured",
+			"Project registration matches. Native connection unverified.",
+			bad
+				? `Review invalid or conflicting ${client.path} manually.`
+				: `${client.detected ? "Client detected. " : "No client detected. "}Use unbreak connect ${client.client} to preview.`,
+			!bad,
+		);
+	}
 	const exitCode = checks.some((x) => x.state === "incomplete") ? 2 : 0;
 	console.log(
 		json
-			? JSON.stringify({ checks, exitCode })
+			? JSON.stringify({ checks, clients, exitCode })
 			: checks.map((x) => `${x.name} [${x.state}] ${x.detail}`).join("\n"),
 	);
 	process.exitCode = exitCode;

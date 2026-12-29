@@ -1,3 +1,16 @@
+# 0.6 local client integration
+
+Continue on v0.6-onboarding. See [client setup and recovery](docs/connect.md) and SECURITY.md. Windows Node 24.20.0 passed lint, strict typecheck, build and 87 tests. Fresh installs worked with optional dependencies and refused registration without the SDK while Basic stayed usable. CLI registration timings below exclude installation, setup, human review, client restart and live verification. Each is one preview followed by one --yes command in a disposable initialized Git project. Measurements are single samples using the packed CLI via Node and PowerShell.
+
+| Client | Preview | Both commands | Native evidence |
+|---|---:|---:|---|
+| Codex | 336 ms | 674 ms | Local app-server discovered seven tools, read status and baseline, denied verify |
+| Antigravity | 319 ms | 666 ms | Local agy status returned the same baseline with session-only permission |
+| Cursor | 312 ms | 649 ms | Configuration only |
+| Claude Code | 309 ms | 657 ms | Configuration only |
+
+Check GitHub Actions on this exact branch head before any compatibility claim. Phase 1 run 52513051673 had three cancelled macOS jobs and was retried. No publication or merge authorized.
+
 # 0.6 onboarding development
 
 Based on beta.3 merge 7093ce4. See [onboarding](docs/onboarding.md). Local Windows Node 24.20.0 lint, strict typecheck, build and 76 tests passed. Clean installs worked with and without optional dependencies. The 100-file protected edit took 1,008 ms after replacing hard-link creation with exclusive creation. See [field results](docs/onboarding-validation.md). Repeat with node validation/onboarding.mjs. Full portfolio timing includes reused configuration and separate app serving. Confirm branch Actions and field measurements before release. No merge or publication authorized.

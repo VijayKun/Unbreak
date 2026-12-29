@@ -61,3 +61,7 @@ Events increment a generation and collect dirty names, bounded at 8,192 before s
 ## MCP stdio
 
 The CLI dynamically imports src/mcp.ts only for the MCP command. The official SDK owns stdio framing and tool schema validation. The server receives narrow callbacks for the existing baseline, file, report and comparison engines. It pins the startup working directory and uses fixed-format identifiers. Report inspection rechecks checksum and comparison context. A single active verification holds the local verification lock and propagates cancellation to the existing script runner. Responses use bounded projections.
+
+## Local client adapters
+
+Connect and doctor dynamically load src/connect.ts. Fixed project paths, structural JSON edits and an appended TOML block keep client settings separate from verification. Parsed before/after comparisons guard unrelated settings. No client executable is launched during discovery. The generated stdio invocation uses the existing MCP server and its authorization checks.

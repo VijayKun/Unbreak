@@ -2,6 +2,8 @@
 
 ## 0.6.0 development
 
+- Preview and manage local stdio registrations with connect and disconnect. Doctor reports project client readiness separately from native tool calls.
+
 - Add guided setup for file, script and optional local browser coverage.
 - Add read-only doctor diagnostics with JSON output and optional local availability probe.
 

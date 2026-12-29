@@ -8,7 +8,7 @@ Tool responses omit screenshot images, raw test output and browser metadata. Tre
 
 ## Client examples
 
-These examples are based on official documentation and have not been tested with the named clients. Replace both paths. Use the actual Node executable and an absolute CLI path. The project must already be initialized.
+For the 0.6 development build, use the [local connection guide and native test results](connect.md). The following manual examples are illustrative. Replace both paths. Use the actual Node executable and an absolute CLI path. The project must already be initialized.
 
 Codex supports local servers in its [configuration](https://developers.openai.com/codex/mcp/).
 

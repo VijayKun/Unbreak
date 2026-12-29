@@ -57,3 +57,9 @@ The local verification lock coordinates check, snapshot, scan, flows run, watch 
 ## Development onboarding
 
 Setup does not persist trust. Review scripts and lifecycle hooks before consenting. Full setup accepts loopback origins only and never starts the app. Screenshots need separate consent. Doctor inspects local metadata without running package scripts. Only --probe requests a reviewed local route via HEAD. Keep .unbreak private.
+
+## Project-local client settings
+
+Review the exact absolute paths and persistent grants before confirming connect. Only connect trusted projects with trusted installations. A local client can start the configured executable automatically. Never commit machine-specific registrations or backups. Keep the OS temporary directory private. Unbreak never needs client login data or global configuration writes. Project files can already contain credentials. Parsing is local, and previews include only the generated registration and selected grants.
+
+The writer rejects linked files and unexpected directory links, validates syntax and checks the edited document against the requested change. It coordinates its own writers using exclusive locks, saves an existing file privately, stages a replacement and rechecks the original before rename. New files use exclusive creation. File modes and ACLs can change on replacement. This cannot defend against a hostile local process swapping paths in a race or a crash during a first write. Close editors and review permissions after changes. Follow [recovery instructions](docs/connect.md). Disconnect does not stop a running client or revoke a separate global registration.

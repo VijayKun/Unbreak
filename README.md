@@ -14,6 +14,10 @@ See the [browser installation and static export guide](https://github.com/VijayK
 
 The [0.6 setup guide](docs/onboarding.md) covers the unpublished candidate. After installing its local tarball, run `npx --no-install unbreak setup`. Choose Basic to protect files without executing package scripts or installing a browser. After an edit, run `npx --no-install unbreak diff`. Use `npx --no-install unbreak doctor --json` to inspect readiness. Standard adds explicitly trusted scripts. Full adds a separately started local site and optional public screenshots.
 
+### Connect a coding client locally
+
+With the development build installed, preview `unbreak connect codex` and confirm with `unbreak connect codex --yes`. Use `unbreak connect --list` for project settings and dependency checks. The default is inspection only. [Client setup, authorization, disconnect and recovery](docs/connect.md) covers Codex, Antigravity, Cursor and Claude Code.
+
 ## Try the published beta in a project you trust
 
 Use Git, Node.js 22 or newer and npm. Start in a disposable checkout with a passing `npm test`. Add `.unbreak/` to `.gitignore` before capturing a baseline.
