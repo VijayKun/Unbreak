@@ -9,7 +9,7 @@ Continue on v0.6-onboarding. See [client setup and recovery](docs/connect.md) an
 | Cursor | 312 ms | 649 ms | Configuration only |
 | Claude Code | 309 ms | 657 ms | Configuration only |
 
-Check GitHub Actions on this exact branch head before any compatibility claim. Phase 1 run 52513051673 had three cancelled macOS jobs and was retried. No publication or merge authorized.
+All 36 application scenarios matched. In the first Phase 2 workflow, Windows Node 22 hit EBUSY during cleanup of the existing evidence timeout fixture. The lock holder was not identified. Four local Windows Node 24 repetitions passed. The fixture now awaits bounded asynchronous removal, with timeout assertions unchanged. The targeted repeat passed after this test-only adjustment. Check GitHub Actions on this exact branch head before any compatibility claim. Phase 1 run 52513051673 had three cancelled macOS jobs and was retried. No publication or merge authorized.
 
 # 0.6 onboarding development
 
