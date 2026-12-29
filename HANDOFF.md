@@ -1,3 +1,7 @@
+# 0.6 onboarding development
+
+Based on beta.3 merge 7093ce4. See [onboarding](docs/onboarding.md). Local Windows Node 24.20.0 lint, strict typecheck, build and 76 tests passed. Clean installs worked with and without optional dependencies. The 100-file protected edit took 908 ms including setup and diff using the installed CLI. Repeat with node validation/onboarding.mjs. Full portfolio timing includes reused configuration and separate app serving. Confirm branch Actions and field measurements before release. No merge or publication authorized.
+
 # 0.5.0-beta.3 reliability branch
 
 Unpublished development candidate based on 8f38b1a. See [reproduction and measurements](docs/beta-3-validation.md). Windows Node 24.20.0 and npm 11.19.0 reproduced the inherited npm option issue with the published package. The local candidate installed with fresh caches and retained --ignore-scripts. The full suite passed 66 tests during development. All 36 existing fixture scenarios matched. One repeat saw Windows EPERM removing the MCP cancellation fixture. The test now waits for lock acquisition and release and uses asynchronous cleanup retries. Verify the exact branch SHA in GitHub Actions, including the Windows Node 24 packaged install step. The read-only flow exception is opt-in. Direct navigation and interactive checks remain strict. MCP cannot run visual checks. No publication, merge or live deployment is authorized.

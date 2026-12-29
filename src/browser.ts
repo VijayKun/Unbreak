@@ -7,6 +7,7 @@ import spawn from "cross-spawn";
 import type { Page } from "playwright";
 
 const version = "1.66.1";
+export { version as playwrightVersion };
 const cache = join(homedir(), ".cache", "unbreak", `playwright-${version}`);
 function runtime() {
 	for (const req of [

@@ -10,7 +10,11 @@
 
 See the [browser installation and static export guide](https://github.com/VijayKun/Unbreak/blob/beta-3-reliability/docs/configuration.md#optional-browser-verification), [visual tolerance examples](https://github.com/VijayKun/Unbreak/blob/beta-3-reliability/docs/configuration.md#reading-subtle-changes) and [MCP diagnostics](https://github.com/VijayKun/Unbreak/blob/beta-3-reliability/docs/mcp.md#verification-diagnostics) for the beta.3 development candidate. The registry beta may differ.
 
-## Try it in a project you trust
+## Guided onboarding on the development branch
+
+The [0.6 setup guide](docs/onboarding.md) covers the unpublished candidate. After installing its local tarball, run `npx --no-install unbreak setup`. Choose Basic to protect files without executing package scripts or installing a browser. After an edit, run `npx --no-install unbreak diff`. Use `npx --no-install unbreak doctor --json` to inspect readiness. Standard adds explicitly trusted scripts. Full adds a separately started local site and optional public screenshots.
+
+## Try the published beta in a project you trust
 
 Use Git, Node.js 22 or newer and npm. Start in a disposable checkout with a passing `npm test`. Add `.unbreak/` to `.gitignore` before capturing a baseline.
 

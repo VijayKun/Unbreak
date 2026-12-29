@@ -53,3 +53,7 @@ Metadata and events cannot provide an atomic snapshot or guarantee immediate det
 The stdio server grants any connected client the capabilities authorized at launch. By default, verification and local report writes are disabled. Default inspection omits raw test logs, environment, screenshot bytes and network metadata. Tool calls cannot grant script, browser or interaction permissions. Only launch with reviewed flags. Session grants are revoked when reviewed configuration and recognizable script entry points change, including ignored files. Symlinked entry points are refused. The guard does not monitor every transitive script dependency or detect a change restored between requests. Output is derived from untrusted local data and can be shared by a client with its model provider. Keep sensitive data outside projects and review client policies. MCP is not an operating-system sandbox.
 
 The local verification lock coordinates check, snapshot, scan, flows run, watch and MCP verification. Visual comparisons additionally use the visual lock. Visual approval uses the visual lock. Avoid other concurrent report writers. Cancellation and detached subprocess cleanup remain best effort.
+
+## Development onboarding
+
+Setup does not persist trust. Review scripts and lifecycle hooks before consenting. Full setup accepts loopback origins only and never starts the app. Screenshots need separate consent. Doctor inspects local metadata without running package scripts. Only --probe requests a reviewed local route via HEAD. Keep .unbreak private.

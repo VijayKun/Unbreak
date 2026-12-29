@@ -68,7 +68,7 @@ function range(n: number, min: number, max: number) {
 		throw Error("Invalid visual setting");
 	return n;
 }
-function plan(site: Site, c: Visual) {
+export function plan(site: Site, c: Visual) {
 	if (
 		!c ||
 		!Array.isArray(c.routes) ||
