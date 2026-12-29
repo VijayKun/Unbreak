@@ -1,6 +1,6 @@
 # 0.6 onboarding development
 
-Based on beta.3 merge 7093ce4. See [onboarding](docs/onboarding.md). Local Windows Node 24.20.0 lint, strict typecheck, build and 76 tests passed. Clean installs worked with and without optional dependencies. The 100-file protected edit took 908 ms including setup and diff using the installed CLI. Repeat with node validation/onboarding.mjs. Full portfolio timing includes reused configuration and separate app serving. Confirm branch Actions and field measurements before release. No merge or publication authorized.
+Based on beta.3 merge 7093ce4. See [onboarding](docs/onboarding.md). Local Windows Node 24.20.0 lint, strict typecheck, build and 76 tests passed. Clean installs worked with and without optional dependencies. The 100-file protected edit took 1,008 ms after replacing hard-link creation with exclusive creation. See [field results](docs/onboarding-validation.md). Repeat with node validation/onboarding.mjs. Full portfolio timing includes reused configuration and separate app serving. Confirm branch Actions and field measurements before release. No merge or publication authorized.
 
 # 0.5.0-beta.3 reliability branch
 

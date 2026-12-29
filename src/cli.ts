@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 import { randomUUID } from "node:crypto";
 import {
-	linkSync,
 	lstatSync,
 	mkdirSync,
 	readdirSync,
@@ -611,15 +610,7 @@ cli
 			throw Error(
 				"Existing baseline preserved. Review unbreak status and use unbreak check.",
 			);
-		if (!existing) {
-			const tmp = `${config}.${randomUUID()}`;
-			writeFileSync(tmp, json(c), { flag: "wx", mode: 0o600 });
-			try {
-				linkSync(tmp, config);
-			} finally {
-				unlinkSync(tmp);
-			}
-		}
+		if (!existing) writeFileSync(config, json(c), { flag: "wx", mode: 0o600 });
 		console.log(
 			"Keep .unbreak/ private and Git-ignored. Review scripts before --trust.",
 		);
