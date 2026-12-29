@@ -1,3 +1,9 @@
+# 0.6 verification profiles
+
+Based on 936b370 on v0.6-onboarding. See [profiles](docs/profiles.md). Local Windows Node 24.20.0 passed lint, typecheck, build and 94 tests, including the existing 87. A first run exposed an unsupported --json option in the new init fixture and an existing CLI test timeout during concurrent installation. The corrected focused suite and subsequent full run passed. Clean packed installs with and without optional dependencies both completed a Quick comparison. Real packaged stdio discovery returned seven tools. With --allow-verify alone and a configured script, Quick returned 0, Standard returned scripts_required and Full returned full_requires_cli.
+
+Do not infer application coverage from Quick or extend Full to automatic screenshot checks. Only watch can maintain a live inventory across edits. Standalone checks hash every file and optionally distribute guarded reads across four workers. Repeat measurements with node validation/profiles.mjs and inspect the workflow for the exact branch head. Benchmark scripts using --project require an operator-reviewed disposable project with an existing full snapshot and running local site. Preserve original baselines. No publication, release tag, deployment or merge authorized.
+
 # 0.6 local client integration
 
 Continue on v0.6-onboarding. See [client setup and recovery](docs/connect.md) and SECURITY.md. Windows Node 24.20.0 passed lint, strict typecheck, build and 87 tests. Fresh installs worked with optional dependencies and refused registration without the SDK while Basic stayed usable. CLI registration timings below exclude installation, setup, human review, client restart and live verification. Each is one preview followed by one --yes command in a disposable initialized Git project. Measurements are single samples using the packed CLI via Node and PowerShell.

@@ -32,3 +32,7 @@ Validate MCP stdio, package installation and agent onboarding before release. Na
 ## Public beta readiness
 
 Complete the independent developer trial and final hosted matrix before merging. Investigate the intermittent watch prompt failure and validate additional agent clients. The candidate is not published.
+
+## 0.6 development · Phase 3
+
+Quick, Standard and Full checks, scope reporting, Quick and Standard watch and bounded MCP profile selection. Continue profiling large working trees, especially startup costs and Windows I/O. Full visual automation in long-lived clients requires separate review.

@@ -1,5 +1,6 @@
 import { group } from "./groups.js";
-import type { Report, Finding } from "./report.js";
+import { label, scope } from "./profiles.js";
+import type { Finding, Report } from "./report.js";
 import { digest, hashPattern, safeFile } from "./tests/schema.js";
 
 const exact = (s: string, options: string[], fallback: string) =>
@@ -192,13 +193,16 @@ export function prompt(r: Report, selector?: string) {
 		ids.push(String(finding.id));
 	}
 	const omitted = r.findings.length - ids.length;
+	const profile = scope(r).profile;
 	const cmd =
 		"unbreak check --baseline " +
 		base +
+		(profile === "legacy" ? "" : ` --${profile}`) +
 		(r.browser ? " --browser" : "") +
 		(r.visual ? " --visual" : "");
 	const counts = r.summary ?? {};
 	const body = [
+		label(r),
 		`# Unbreak comparison ${ctx.run}`,
 		`Baseline ${base} · ${r.time}`,
 		targets.length

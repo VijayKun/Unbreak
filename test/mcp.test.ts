@@ -51,6 +51,14 @@ it("serves bounded inspection over real MCP stdio and rejects unauthorized execu
 			initialized: true,
 			scriptExecutionAuthorized: false,
 		});
+		expect(
+			(
+				await client.callTool({
+					name: "verify",
+					arguments: { profile: "quick" },
+				})
+			).isError,
+		).toBe(true);
 		const denied = await client.callTool({ name: "verify", arguments: {} });
 		expect(denied.isError).toBe(true);
 		expect(denied.structuredContent).toMatchObject({
@@ -102,6 +110,33 @@ it("serves bounded inspection over real MCP stdio and rejects unauthorized execu
 				stderr: "pipe",
 			});
 			await approved.connect(transport2);
+			const quick = await approved.callTool({
+				name: "verify",
+				arguments: { profile: "quick" },
+			});
+			expect(quick.structuredContent).toMatchObject({
+				exitCode: 0,
+				verification: {
+					profile: "quick",
+					layers: { scripts: "outside profile" },
+				},
+			});
+			expect(
+				(
+					await approved.callTool({
+						name: "verify",
+						arguments: { profile: "full" },
+					})
+				).structuredContent,
+			).toMatchObject({ error: { code: "full_requires_cli" } });
+			expect(
+				(
+					await approved.callTool({
+						name: "verify",
+						arguments: { profile: "quick", trust: true },
+					})
+				).isError,
+			).toBe(true);
 			const verified = await approved.callTool({
 				name: "verify",
 				arguments: {},

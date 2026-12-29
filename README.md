@@ -14,6 +14,10 @@ See the [browser installation and static export guide](https://github.com/VijayK
 
 The [0.6 setup guide](docs/onboarding.md) covers the unpublished candidate. After installing its local tarball, run `npx --no-install unbreak setup`. Choose Basic to protect files without executing package scripts or installing a browser. After an edit, run `npx --no-install unbreak diff`. Use `npx --no-install unbreak doctor --json` to inspect readiness. Standard adds explicitly trusted scripts. Full adds a separately started local site and optional public screenshots.
 
+### Choose verification coverage
+
+The development build supports `unbreak check --quick` for protected files, `unbreak check --standard --trust` for reviewed package checks, and `unbreak check --full --trust --browser --visual` for configured browser and approved visual comparisons. Quick never tests application behavior. Review grants and existing baselines first. See [verification profiles, exit codes and watch mode](docs/profiles.md).
+
 ### Connect a coding client locally
 
 With the development build installed, preview `unbreak connect codex` and confirm with `unbreak connect codex --yes`. Use `unbreak connect --list` for project settings and dependency checks. The default is inspection only. [Client setup, authorization, disconnect and recovery](docs/connect.md) covers Codex, Antigravity, Cursor and Claude Code.

@@ -280,3 +280,7 @@ See the [MCP guide](mcp.md) for configuration, launch permissions and untested c
 See [setup profiles and read-only diagnostics](onboarding.md). Existing configurations retain their original format.
 
 See [project-local client settings](connect.md) for stdio configuration locations, permissions and recovery.
+
+## Verification scope
+
+[Quick, Standard and Full](profiles.md) select per-invocation coverage. No settings migration is required.

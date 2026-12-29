@@ -65,3 +65,7 @@ The CLI dynamically imports src/mcp.ts only for the MCP command. The official SD
 ## Local client adapters
 
 Connect and doctor dynamically load src/connect.ts. Fixed project paths, structural JSON edits and an appended TOML block keep client settings separate from verification. Parsed before/after comparisons guard unrelated settings. No client executable is launched during discovery. The generated stdio invocation uses the existing MCP server and its authorization checks.
+
+## Verification profiles
+
+The profiles module selects execution scope and constructs bounded coverage metadata. All profiles share comparison, classifications, snapshot selection and report persistence. A named one-shot check with at least 768 baseline paths can distribute SHA-256 reads across at most four workers using the existing Git and exclusion rules. It re-enumerates paths before accepting results. The scanner checks identity during reads. Like legacy snapshots, this is not an atomic filesystem snapshot. Watch retains its in-memory inventory, reconciliation and post-run guards. MCP reuses the preflight inventory for comparison and still rechecks after verification. Trust fingerprinting is independent. Full combines functional checks with the first visual viewport. Identical screenshot references share one integrity-checked buffer for comparison. HTML is opt-in.

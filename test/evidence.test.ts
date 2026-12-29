@@ -293,6 +293,15 @@ it("uses a genuine Vitest reporter through the compiled CLI, detects a swap and 
 	expect(get(`.unbreak/${snap.baseline}.json`)).not.toContain("SYNTHETIC");
 	cli(2, "prompt");
 	cases(0, 1);
+	const standard = JSON.parse(
+		cli(1, "check", "--standard", "--trust", "--json"),
+	);
+	expect(standard.verification.layers.individualTests).toBe("compared");
+	expect(standard.summary).toMatchObject({
+		verified: 1,
+		"pre-existing": 1,
+		resolved: 1,
+	});
 	const r = JSON.parse(cli(1, "check", "--trust", "--json"));
 	expect(r.testDeltas.map((d: { kind: string }) => d.kind).sort()).toEqual([
 		"existing",

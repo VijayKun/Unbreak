@@ -1,8 +1,9 @@
-import { group, type Group } from "./groups.js";
-import type { Suite } from "./tests/schema.js";
-import type { Delta } from "./tests/compare.js";
 import type { Capture, Probe } from "./browser.js";
+import { type Group, group } from "./groups.js";
+import { label, type Scope } from "./profiles.js";
 import type { compare, Result } from "./project.js";
+import type { Delta } from "./tests/compare.js";
+import type { Suite } from "./tests/schema.js";
 export type Finding = {
 	id?: string;
 	groupId?: string;
@@ -21,6 +22,7 @@ export type Finding = {
 		| "resolved";
 };
 export type Report = {
+	verification?: Scope;
 	testSuites?: Suite[];
 	testDeltas?: Delta[];
 	coverage?: {
@@ -151,6 +153,7 @@ export function display(r: Report, structured: boolean) {
 		return;
 	}
 	console.log(r.command, r.time, r.baseline ?? "");
+	console.log(label(r));
 	if (r.visual) {
 		console.log("Visual", r.visual.name, "run", r.visual.run);
 		for (const i of r.visual.items)
@@ -198,7 +201,7 @@ export function display(r: Report, structured: boolean) {
 			"of",
 			r.visual.items.length,
 		);
-	const groups = group(r);
+	const groups = r.groups ?? group(r);
 	if (r.coverage) console.log("Test coverage", JSON.stringify(r.coverage));
 	if (groups.length)
 		console.log(
@@ -237,7 +240,9 @@ export function display(r: Report, structured: boolean) {
 			: r.exitCode === 2
 				? "Verification incomplete"
 				: r.command === "check"
-					? "No new verified failures"
+					? r.verification?.profile === "quick"
+						? "No new protected-file failures (files only)"
+						: "No new verified failures within reported scope"
 					: "Verification complete",
 	);
 }

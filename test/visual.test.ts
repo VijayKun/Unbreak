@@ -144,6 +144,24 @@ it("checks responsive UI, private masks, interaction policy, history and explici
 		expect(posts).toBe(0);
 		expect(loads).toBe(4);
 		expect((await run("visual", "capture")).code).toBe(2);
+		expect((await run("check", "--full", "--visual", "--browser")).code).toBe(
+			2,
+		);
+		const scoped = JSON.parse(
+			await cli(
+				"check",
+				"--full",
+				"--browser",
+				"--interact",
+				"--visual",
+				"--json",
+			),
+		);
+		expect(scoped.verification).toMatchObject({
+			profile: "full",
+			incomplete: false,
+			layers: { browser: "compared", visual: "compared" },
+		});
 		const next: Report = JSON.parse(
 			await cli("check", "--visual", "--browser", "--interact", "--json"),
 		);

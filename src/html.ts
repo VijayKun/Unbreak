@@ -1,6 +1,7 @@
-import { group } from "./groups.js";
 import { basename } from "node:path";
+import { group } from "./groups.js";
 import { decode } from "./pixels.js";
+import { label } from "./profiles.js";
 import type { Report } from "./report.js";
 import { image } from "./store.js";
 export const escapeHTML = (value: unknown) =>
@@ -27,7 +28,7 @@ export function html(r: Report) {
 header,section{margin:28px 0}h1{font-size:clamp(28px,5vw,54px);letter-spacing:-.045em;margin:.4em 0}h2{font-size:21px;margin:24px 0 10px}small,figcaption{color:#585c61;font-size:13px}article,details{background:white;border:1px solid #ddd;border-radius:10px;padding:16px;margin:10px 0}
 summary{cursor:pointer;font-weight:600}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}figure{margin:0}img{display:block;width:100%;height:auto;margin-top:7px;border:1px solid #eee}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}b{font-size:24px;display:block} @media(max-width:720px){.grid{grid-template-columns:1fr}}
 </style>
-<header><strong>Unbreak</strong>　 /　 ${e(r.command)}<h1>${e(basename(process.cwd()))}</h1><small>${e(r.time)} · Exit ${e(r.exitCode)} · ${e(r.baseline ?? r.visual?.name ?? "Local verification")}</small></header>
+<header><strong>Unbreak</strong>　 /　 ${e(r.command)}<h1>${e(basename(process.cwd()))}</h1><small>${e(r.time)} · Exit ${e(r.exitCode)} · ${e(r.baseline ?? r.visual?.name ?? "Local verification")}</small><p>${e(label(r))}</p></header>
 <div class="grid"><article><b>${r.findings.filter((f) => f.classification === "verified").length}</b>Verified failures</article><article><b>${r.findings.filter((f) => f.classification === "unverified").length}</b>Incomplete checks</article><article><b>${items.filter((i) => i.review).length} / ${items.length}</b>Images needing review</article></div>
 <section><h2>Finding groups</h2>${groups.map((g) => `<div>${e(g.id)} · ${e(g.severity)} · ${e(g.classification)} · ${e(g.method)} × ${e(g.count)}</div>`).join("")}
 ${r.coverage ? `<p>Test coverage · ${e(JSON.stringify(r.coverage))}</p>` : ""}

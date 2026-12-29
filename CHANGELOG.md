@@ -2,6 +2,8 @@
 
 ## 0.6.0 development
 
+- Add scoped Quick, Standard and Full comparisons with explicit coverage in reports and prompts. Watch and MCP support Quick and Standard.
+
 - Preview and manage local stdio registrations with connect and disconnect. Doctor reports project client readiness separately from native tool calls.
 
 - Add guided setup for file, script and optional local browser coverage.

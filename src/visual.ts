@@ -359,13 +359,18 @@ export async function visual(
 					`${k}: ${old.properties[k]} → ${shot.properties[k]}`,
 				);
 		if (old.png && shot.png) {
+			const before = image(old.png);
 			const {
 				image: bytes,
 				changed,
 				percent,
 				regions,
 				resized,
-			} = difference(image(old.png), image(shot.png), c.sensitivity);
+			} = difference(
+				before,
+				old.png === shot.png ? before : image(shot.png),
+				c.sensitivity,
+			);
 			Object.assign(item, {
 				changed,
 				percent,
