@@ -1,6 +1,6 @@
 # Connect a local coding client
 
-This feature is in the unpublished 0.6 development build. Follow [installation and setup](onboarding.md) first. Run from the project root. Use `npx --no-install unbreak` instead of `unbreak` for a local npm installation.
+This feature is in the unpublished 0.6 beta candidate. Follow [installation and setup](onboarding.md) first. Run from the project root. Use `npx --no-install unbreak` instead of `unbreak` for a local npm installation.
 
 ```sh
 unbreak connect --list
@@ -44,3 +44,7 @@ Use valid UTF-8 JSON without comments, duplicate keys or trailing commas, or val
 ## Validation scope
 
 On Windows, Codex CLI 0.180.0-alpha.5.1 app-server discovered seven tools in a synthetic trusted project, returned status and baseline, and rejected unauthorized verify. Antigravity CLI 1.6.4 returned the same fixture baseline through status with a session-only [permission](https://antigravity.google/docs/permissions/?tab=cli) for that tool after the default permission check denied access. Cursor and Claude Code have synthetic adapter tests only. No desktop GUI or cloud connection was tested.
+
+### 0.6.0-beta.1 acceptance
+
+Windows local Codex app-server and Antigravity CLI each discovered seven tools, verified one deliberate protected change using Quick, returned grouped evidence and corrective prompts, and verified the same baseline after operator repair. Both were disconnected. For this workflow preview with `unbreak connect codex --allow-verify` and repeat with --yes after review. Substitute antigravity as needed. Require separate client-side approval. Antigravity headless mode required session rules such as mcp(unbreak/verify) for each authorized call. An ungranted report request remained blocked. No global approval, script or browser grant was needed. Cursor and Claude Code remain adapter-tested only.

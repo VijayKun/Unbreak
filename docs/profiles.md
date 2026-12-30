@@ -1,4 +1,4 @@
-# Verification profiles · 0.6 development
+# Verification profiles · 0.6.0-beta.1 candidate
 
 After [setup](onboarding.md), choose the question you want to answer. Profiles select the scope of a check. They do not change configuration, authorize execution or replace a snapshot.
 
@@ -36,3 +36,5 @@ After building, run `node validation/profiles.mjs`. This creates temporary track
 Only for a disposable trusted project with existing full coverage and a running application, use `node validation/profiles.mjs dist/cli.js --project /absolute/path/to/fixture`. This explicitly runs configured scripts twice in each of Standard and Full, with local browser and visual authorization only for Full. The harness writes normal verification reports. Each measurement includes process startup, execution, JSON output and shutdown. Peak RSS and CPU time describe the CLI process including worker threads. External Git, script, browser and server processes are excluded. Watch resource measurements cover the session including startup and three edits.
 
 For the separate 50,000-file stress run use `node validation/profiles.mjs dist/cli.js --large`. See [Phase 4 measurements](performance.md).
+
+For migration, keep the original snapshot and review the [upgrade checklist](rc-06.md). A Quick comparison replaces the latest report. Export any prior Full evidence first.

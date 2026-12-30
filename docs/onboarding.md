@@ -1,6 +1,6 @@
-# Guided setup · 0.6 development branch
+# Guided setup · 0.6 beta candidate
 
-The npm beta still provides the original init workflow. To test this branch, build with Node 22+ and pnpm using `pnpm install --frozen-lockfile`, `pnpm run build` and `npm pack --ignore-scripts`. In a disposable Git project install the resulting archive with `npm install -D --ignore-scripts /path/to/unbreak-cli-0.6.0-dev.0.tgz`. Keep .unbreak/ private and ignored. Prefix each command below with `npx --no-install` for a local installation.
+The npm beta still provides the original init workflow. To test this branch, build with Node 22+ and pnpm using `pnpm install --frozen-lockfile`, `pnpm run build` and `npm pack --ignore-scripts`. In a disposable Git project install the resulting archive with `npm install -D --ignore-scripts /path/to/unbreak-cli-0.6.0-beta.1.tgz`. Keep .unbreak/ private and ignored. Prefix each command below with `npx --no-install` for a local installation.
 
 Run `unbreak setup` for guided selection. Review suggestions and choose whether to capture a baseline. The guide recognizes packageManager or lockfiles, common framework dependencies, static index.html and conventional scripts. It never starts an application. Git ignore and sensitive-file exclusions still apply, including to protected paths.
 

@@ -40,7 +40,7 @@ import { visual } from "./visual.js";
 const cli = new Command()
 	.name("unbreak")
 	.description("Build more. Break less.")
-	.version("0.6.0-dev.0")
+	.version("0.6.0-beta.1")
 	.addHelpText(
 		"after",
 		"\nStart in the project root with unbreak setup. Diagnose with unbreak doctor. Review scripts before --trust.\nFor optional Chromium checks run unbreak browser install. Use <command> --help for options.",

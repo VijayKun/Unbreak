@@ -71,3 +71,7 @@ Profiles never grant script, interaction, browser or remote access. Quick checks
 ## Compact exports
 
 Compact HTML contains private screenshots, including hidden and filtered items. Keep it local. A fixed script authorized by a SHA-256 content security policy restores repeated images and filters cards. Report values are escaped as data and never inserted into script source. External resources are blocked. Only open trusted exports. The standard export remains script-free. A shared browser process lasts one capture operation, with fresh contexts and unchanged origin and interaction restrictions.
+
+## Candidate upgrades
+
+Check the archive SHA-256 against a trusted copy before installing. Keep backups and reports private. Recheck client launch paths and grants after an upgrade. Disconnect obsolete registrations before removing their executable. A successful Quick check provides no script or browser assurance.

@@ -1,6 +1,6 @@
 {
 	"name": "unbreak-cli",
-	"version": "0.6.0-dev.0",
+	"version": "0.6.0-beta.1",
 	"description": "Build more. Break less. Local regression checks for AI-assisted development.",
 	"repository": {
 		"type": "git",

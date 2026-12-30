@@ -155,3 +155,9 @@ Based on b1ba7ad2512a207f4c26d03270d9baf3edcfe02f. See [measurements and caveats
 Windows Node 24 local lint (informational style suggestions), strict typecheck, build, 97 tests and all 36 controlled cases passed. Clean archive installation with and without optional packages passed static snapshot and Quick. The archived field report rendered offline with 72 matching image hashes. Two local suites exercised MCP cancellation and evidence timeout cleanup without reproducing the Windows lock. Historical errors occurred during temporary directory removal. Attribution to a browser, worker or another process remains unproven. Browser fixture removal now awaits bounded retries and still throws on exhaustion.
 
 Inspect Actions for this commit before acceptance. Phase 3 attempts 1 and 2 lacked macOS hosted runners for Node 24/26. Attempt 3 passed macOS Node 24 with 26 still queued at the time of writing. No merge, publication, tags or production changes.
+
+## 0.6.0-beta.1 acceptance candidate
+
+Based on 46502012dad9733f4ec854f862b4f0012bc4adc1. See [upgrade instructions](docs/rc-06.md), [clients](docs/connect.md) and [profiles](docs/profiles.md). Only the version string changed in runtime source. Windows Node 24 passed lint, strict typing, build, 97 tests and 36 scenarios. The installed package and source dependency audits reported no advisories. Local, isolated global and optional-free installations reported 0.6.0-beta.1. Archive SHA-256 8d95631019de10825b2d5d37666efb6a8989157c05cc294ddad5350b27aeb159.
+
+Basic setup refused to overwrite a baseline. Standard distinguished a new Vitest failure from an existing one. A Vite build failure cleared after restoration. Local Codex and Antigravity returned native Quick results and prompt evidence. This was assisted validation. Check the exact SHA in Actions, review the final field results and obtain genuine independent feedback before release consideration. No publication, tag, merge or deployment.
