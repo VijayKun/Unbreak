@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.0-beta.1 (unpublished candidate)
+
+Guided setup, doctor, project-scoped MCP registration and removal, named verification profiles, bounded file opens, single-run Chromium reuse and optional compact offline reports. See [migration and limitations](docs/rc-06.md).
+
+## 0.6.0 development
+
+- Add scoped Quick, Standard and Full comparisons with explicit coverage in reports and prompts. Watch and MCP support Quick and Standard.
+
+- Preview and manage local stdio registrations with connect and disconnect. Doctor reports project client readiness separately from native tool calls.
+
+- Add guided setup for file, script and optional local browser coverage.
+- Add read-only doctor diagnostics with JSON output and optional local availability probe.
+
 ## 0.5.0-beta.3 — unreleased
 
 - Keep lifecycle scripts disabled while installing optional Playwright under inherited npm allow-list settings.

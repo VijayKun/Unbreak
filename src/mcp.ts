@@ -1,21 +1,24 @@
+import { randomUUID } from "node:crypto";
+import {
+	lstatSync,
+	readdirSync,
+	readFileSync,
+	realpathSync,
+	unlinkSync,
+	writeFileSync,
+} from "node:fs";
 import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
-import {
-	lstatSync,
-	realpathSync,
-	writeFileSync,
-	readFileSync,
-	unlinkSync,
-} from "node:fs";
-import { randomUUID } from "node:crypto";
-import { readdirSync } from "node:fs";
-import { digest, safeFile } from "./tests/schema.js";
+import { scope } from "./profiles.js";
+import type { Config, compare } from "./project.js";
 import { prompt } from "./prompt.js";
 import type { Report } from "./report.js";
-import type { Config, compare } from "./project.js";
+import { digest, safeFile } from "./tests/schema.js";
 
 const messages = {
+	full_requires_cli:
+		"Full visual verification requires a foreground CLI check with --full --browser --visual and separate authorization for scripts and interactions.",
 	no_report:
 		"No compatible check report. Run unbreak check with the reviewed scope, then retry.",
 	stale:
@@ -73,6 +76,8 @@ type API = {
 		id: string | undefined,
 		signal: AbortSignal,
 		guard: () => void,
+		profile: "quick" | "standard" | undefined,
+		inventory: Record<string, string>,
 	) => Promise<Report>;
 	save: (r: Report) => void;
 };
@@ -360,6 +365,7 @@ export async function serve(options: Options, api: API) {
 					time: r.time,
 					exitCode: r.exitCode,
 					summary: r.summary,
+					verification: scope(r),
 					...diagnostics(r),
 					coverage: r.coverage,
 				});
@@ -387,6 +393,7 @@ export async function serve(options: Options, api: API) {
 					baseline: r.baseline,
 					time: r.time,
 					summary: r.summary,
+					verification: scope(r),
 					...diagnostics(r),
 					groups,
 					truncated: (r.groups?.length ?? 0) > 100,
@@ -416,12 +423,16 @@ export async function serve(options: Options, api: API) {
 		{
 			description:
 				"Run a comparison using only operator-authorized capabilities",
-			inputSchema: selection,
+			inputSchema: selection.extend({
+				profile: z.enum(["quick", "standard", "full"]).optional(),
+			}),
 		},
 		async (a, ctx) => {
 			if (busy) return fail(new Diagnostic("busy"));
 			if (!(options.allowVerify || options.trust || options.browser))
 				return fail(new Diagnostic("unauthorized"));
+			if (a.profile === "full")
+				return fail(new Diagnostic("full_requires_cli"));
 			busy = true;
 			const owner = randomUUID();
 			let locked = false;
@@ -444,14 +455,22 @@ export async function serve(options: Options, api: API) {
 					throw error;
 				}
 				locked = true;
-				if (api.settings().checks.length && !options.trust)
+				const settings = api.settings();
+				if (a.profile !== "quick" && settings.checks.length && !options.trust)
 					throw new Diagnostic("scripts_required");
 				const b = api.baseline(a.baseline);
 				if (!b) throw Error("No baseline");
-				const inventory = digest(api.files()),
-					config = digest(api.settings()),
+				const initial = api.files(),
+					inventory = digest(initial),
+					config = digest(settings),
 					base = digest(b);
-				const r = await api.check(b.id, abort.signal, guardTrust);
+				const r = await api.check(
+					b.id,
+					abort.signal,
+					guardTrust,
+					a.profile,
+					initial,
+				);
 				guardTrust();
 				if (
 					inventory !== digest(api.files()) ||
@@ -467,6 +486,7 @@ export async function serve(options: Options, api: API) {
 					time: r.time,
 					exitCode: r.exitCode,
 					summary: r.summary,
+					verification: scope(r),
 					...diagnostics(r),
 					coverage: r.coverage,
 				});

@@ -35,15 +35,16 @@ export function difference(before: Buffer, after: Buffer, sensitivity = 0.1) {
 		PNG.bitblt(p, q, 0, 0, p.width, p.height, 0, 0);
 		return q.data;
 	}
-	const mask = canvas(),
+	const mask = a === b ? undefined : canvas(),
 		diff = canvas();
 	const left = pad(a),
 		right = pad(b);
-	pixelmatch(left, right, mask.data, width, height, {
-		threshold: sensitivity,
-		diffMask: true,
-		includeAA: true,
-	});
+	if (mask)
+		pixelmatch(left, right, mask.data, width, height, {
+			threshold: sensitivity,
+			diffMask: true,
+			includeAA: true,
+		});
 	const regions: { x: number; y: number; width: number; height: number }[] = [];
 	let changed = 0;
 	for (let y = 0; y < height; y++) {
@@ -52,8 +53,9 @@ export function difference(before: Buffer, after: Buffer, sensitivity = 0.1) {
 		for (let x = 0; x < width; x++) {
 			const i = 4 * (y * width + x);
 			const different =
-				mask.data[i + 3] !== 0 ||
-				(x < a.width && y < a.height) !== (x < b.width && y < b.height);
+				!!mask &&
+				(mask.data[i + 3] !== 0 ||
+					(x < a.width && y < a.height) !== (x < b.width && y < b.height));
 			if (different) {
 				min = Math.min(x, min);
 				max = x;

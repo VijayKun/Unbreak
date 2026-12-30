@@ -304,3 +304,19 @@ it("recovers a silent missed event on the first idle metadata sweep", async () =
 	expect(result().summary.verified).toBe(1);
 	expect(out.split("Full reconciliation").length).toBeGreaterThan(2);
 }, 70000);
+
+it("pins Quick to files even with configured scripts", async () => {
+	const id = fixture();
+	start("--quick");
+	await until(() => count() > 0);
+	put("app.js", "changed");
+	await until(() => count() > 1);
+	expect(result()).toMatchObject({
+		baseline: id,
+		exitCode: 1,
+		verification: { profile: "quick" },
+		results: [],
+	});
+	expect(read(".unbreak/calls")).toBe("x");
+	await stop();
+}, 60000);

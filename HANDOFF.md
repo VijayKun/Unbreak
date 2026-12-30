@@ -1,3 +1,26 @@
+# 0.6 verification profiles
+
+Based on 936b370 on v0.6-onboarding. See [profiles](docs/profiles.md). Local Windows Node 24.20.0 passed lint, typecheck, build and 94 tests, including the existing 87. A first run exposed an unsupported --json option in the new init fixture and an existing CLI test timeout during concurrent installation. The corrected focused suite and subsequent full run passed. Clean packed installs with and without optional dependencies both completed a Quick comparison. Real packaged stdio discovery returned seven tools. With --allow-verify alone and a configured script, Quick returned 0, Standard returned scripts_required and Full returned full_requires_cli.
+
+Do not infer application coverage from Quick or extend Full to automatic screenshot checks. Only watch can maintain a live inventory across edits. Standalone checks hash every file and optionally distribute guarded reads across four workers. Repeat measurements with node validation/profiles.mjs and inspect the workflow for the exact branch head. Benchmark scripts using --project require an operator-reviewed disposable project with an existing full snapshot and running local site. Preserve original baselines. No publication, release tag, deployment or merge authorized.
+
+# 0.6 local client integration
+
+Continue on v0.6-onboarding. See [client setup and recovery](docs/connect.md) and SECURITY.md. Windows Node 24.20.0 passed lint, strict typecheck, build and 87 tests. Fresh installs worked with optional dependencies and refused registration without the SDK while Basic stayed usable. CLI registration timings below exclude installation, setup, human review, client restart and live verification. Each is one preview followed by one --yes command in a disposable initialized Git project. Measurements are single samples using the packed CLI via Node and PowerShell.
+
+| Client | Preview | Both commands | Native evidence |
+|---|---:|---:|---|
+| Codex | 336 ms | 674 ms | Local app-server discovered seven tools, read status and baseline, denied verify |
+| Antigravity | 319 ms | 666 ms | Local agy status returned the same baseline with session-only permission |
+| Cursor | 312 ms | 649 ms | Configuration only |
+| Claude Code | 309 ms | 657 ms | Configuration only |
+
+All 36 application scenarios matched. In the first Phase 2 workflow, Windows Node 22 hit EBUSY during cleanup of the existing evidence timeout fixture. The lock holder was not identified. Four local Windows Node 24 repetitions passed. The fixture now awaits bounded asynchronous removal, with timeout assertions unchanged. The targeted repeat passed after this test-only adjustment. Check GitHub Actions on this exact branch head before any compatibility claim. Phase 1 run 52513051673 had three cancelled macOS jobs and was retried. No publication or merge authorized.
+
+# 0.6 onboarding development
+
+Based on beta.3 merge 7093ce4. See [onboarding](docs/onboarding.md). Local Windows Node 24.20.0 lint, strict typecheck, build and 76 tests passed. Clean installs worked with and without optional dependencies. The 100-file protected edit took 1,008 ms after replacing hard-link creation with exclusive creation. See [field results](docs/onboarding-validation.md). Repeat with node validation/onboarding.mjs. Full portfolio timing includes reused configuration and separate app serving. Confirm branch Actions and field measurements before release. No merge or publication authorized.
+
 # 0.5.0-beta.3 reliability branch
 
 Unpublished development candidate based on 8f38b1a. See [reproduction and measurements](docs/beta-3-validation.md). Windows Node 24.20.0 and npm 11.19.0 reproduced the inherited npm option issue with the published package. The local candidate installed with fresh caches and retained --ignore-scripts. The full suite passed 66 tests during development. All 36 existing fixture scenarios matched. One repeat saw Windows EPERM removing the MCP cancellation fixture. The test now waits for lock acquisition and release and uses asynchronous cleanup retries. Verify the exact branch SHA in GitHub Actions, including the Windows Node 24 packaged install step. The read-only flow exception is opt-in. Direct navigation and interactive checks remain strict. MCP cannot run visual checks. No publication, merge or live deployment is authorized.
@@ -124,3 +147,17 @@ Before version bump: all 24 tests passed. Compiled CLI detected a synthetic colo
 Phase 3.5 audit milestone. Confirmed the starting remote commit, inspected CLI, browser, visual, report, storage and tests. Added bounded hashing, safe executable resolution on Windows, exclusive configuration writers, browser response disposal and delayed control checks. Production dependency audit reported no known vulnerabilities. Framework validation is isolated in validation/.
 
 See [watch measurements](docs/watch-validation.md). Median burst latency reached 8.42 seconds on the large fixture. Prioritize scan cost before larger rollouts.
+
+## v0.6 Phase 4 development candidate
+
+Based on b1ba7ad2512a207f4c26d03270d9baf3edcfe02f. See [measurements and caveats](docs/performance.md). Development version stays 0.6.0-dev.0. CLI comparison now overlaps file opens, reuses a browser within one capture and supports opt-in compact local reports. No new permissions. Watch still owns its inventory worker. Prompt output uses a small script name allowlist and counts changed and protected paths.
+
+Windows Node 24 local lint (informational style suggestions), strict typecheck, build, 97 tests and all 36 controlled cases passed. Clean archive installation with and without optional packages passed static snapshot and Quick. The archived field report rendered offline with 72 matching image hashes. Two local suites exercised MCP cancellation and evidence timeout cleanup without reproducing the Windows lock. Historical errors occurred during temporary directory removal. Attribution to a browser, worker or another process remains unproven. Browser fixture removal now awaits bounded retries and still throws on exhaustion.
+
+Inspect Actions for this commit before acceptance. Phase 3 attempts 1 and 2 lacked macOS hosted runners for Node 24/26. Attempt 3 passed macOS Node 24 with 26 still queued at the time of writing. No merge, publication, tags or production changes.
+
+## 0.6.0-beta.1 acceptance candidate
+
+Based on 46502012dad9733f4ec854f862b4f0012bc4adc1. See [upgrade instructions](docs/rc-06.md), [clients](docs/connect.md) and [profiles](docs/profiles.md). Only the version string changed in runtime source. Windows Node 24 passed lint, strict typing, build, 97 tests and 36 scenarios. The installed package and source dependency audits reported no advisories. Local, isolated global and optional-free installations reported 0.6.0-beta.1. Archive SHA-256 8d95631019de10825b2d5d37666efb6a8989157c05cc294ddad5350b27aeb159.
+
+Basic setup refused to overwrite a baseline. Standard distinguished a new Vitest failure from an existing one. A Vite build failure cleared after restoration. Local Codex and Antigravity returned native Quick results and prompt evidence. This was assisted validation. Check the exact SHA in Actions, review the final field results and obtain genuine independent feedback before release consideration. No publication, tag, merge or deployment.

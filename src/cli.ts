@@ -9,14 +9,17 @@ import {
 	unlinkSync,
 	writeFileSync,
 } from "node:fs";
-
-import { verify, guardedJSON } from "./tests/collect.js";
-import { digest, type Suite } from "./tests/schema.js";
-import { compareTests } from "./tests/compare.js";
-import { group } from "./groups.js";
-import { prompt } from "./prompt.js";
 import { Command } from "commander";
+import { group } from "./groups.js";
 import { html } from "./html.js";
+import { diagnose, guide, type Setup } from "./onboarding.js";
+import {
+	describe,
+	type Layers,
+	type Profile,
+	profiles,
+	select,
+} from "./profiles.js";
 import {
 	type Config,
 	compare,
@@ -27,16 +30,20 @@ import {
 	type Result,
 	validate,
 } from "./project.js";
+import { prompt } from "./prompt.js";
 import { approve, load, prune } from "./store.js";
+import { guardedJSON, verify } from "./tests/collect.js";
+import { compareTests } from "./tests/compare.js";
+import { digest, type Suite } from "./tests/schema.js";
 import { visual } from "./visual.js";
 
 const cli = new Command()
 	.name("unbreak")
 	.description("Build more. Break less.")
-	.version("0.5.0-beta.3")
+	.version("0.6.0-beta.1")
 	.addHelpText(
 		"after",
-		"\nStart in the project root with unbreak init. Review scripts before --trust.\nFor optional Chromium checks run unbreak browser install. Use <command> --help for options.",
+		"\nStart in the project root with unbreak setup. Diagnose with unbreak doctor. Review scripts before --trust.\nFor optional Chromium checks run unbreak browser install. Use <command> --help for options.",
 	);
 const dir = ".unbreak",
 	config = `${dir}/config.json`;
@@ -218,7 +225,7 @@ cli
 			compare,
 			read,
 			version: cli.version() ?? "",
-			check: async (id, signal, guardTrust) => {
+			check: async (id, signal, guardTrust, profile, inventory) => {
 				const reviewed = digest([
 					settings(),
 					lstatSync("package.json", { throwIfNoEntry: false })
@@ -228,10 +235,11 @@ cli
 				return comparison(
 					{
 						baseline: id,
-						trust: o.trust,
-						browser: o.browser,
-						interact: o.interact,
-						allowOrigin: o.allowOrigin,
+						profile,
+						trust: profile !== "quick" && o.trust,
+						browser: !profile && o.browser,
+						interact: !profile && o.interact,
+						allowOrigin: profile ? undefined : o.allowOrigin,
 					},
 					{
 						signal,
@@ -250,7 +258,7 @@ cli
 								throw Error("Execution settings changed");
 						},
 						authorized: true,
-						inventory: files(),
+						inventory,
 					},
 				);
 			},
@@ -259,11 +267,9 @@ cli
 	});
 function finish(r: Report, structured: boolean, quiet = false) {
 	directory();
-	group(r);
-	if (r.context) {
-		delete r.checksum;
-		r.checksum = digest(r);
-	}
+	r.verification ??= describe(r);
+	if (!r.checksum && !r.groups) group(r);
+
 	const tmp = `${dir}/${randomUUID()}.tmp`;
 	writeFileSync(tmp, json(r), { flag: "wx", mode: 0o600 });
 	renameSync(tmp, `${dir}/report.json`);
@@ -292,12 +298,20 @@ cli
 	.description("Show last completed verification")
 	.option("--json")
 	.option("--html", "Write a standalone local HTML report")
+	.option(
+		"--compact",
+		"Deduplicate PNGs and enable offline filters with --html",
+	)
 	.action((opts) => {
+		if (opts.compact && !opts.html) throw Error("--compact requires --html");
 		directory();
 		const data = read(".unbreak/report.json");
 		if (opts.html) {
 			const file = `.unbreak/report-${randomUUID()}.html`;
-			writeFileSync(file, html(data), { flag: "wx", mode: 0o600 });
+			writeFileSync(file, html(data, opts.compact), {
+				flag: "wx",
+				mode: 0o600,
+			});
 			console.log(file);
 		} else display(data, opts.json);
 	});
@@ -404,6 +418,7 @@ for (const command of ["capture", "check"]) {
 				o,
 				command === "capture",
 			);
+			r.verification = describe(r);
 			group(r);
 			persist();
 			finish(r, o.json);
@@ -457,77 +472,213 @@ function verification(name: string) {
 }
 verification("snapshot")
 	.description("Save a local baseline")
-	.action(async (o) => {
-		const c = settings(),
-			time = new Date(),
-			id = `${time.getTime()}-${randomUUID()}`;
-		if (o.browser || o.visual) authorize(site(c), o.allowOrigin);
-		const r = report("snapshot", id);
-		const data = {
-			id,
-			time: time.toISOString(),
-			git: info(),
-			files: files(),
-			manager: c.manager,
-			patterns: c.protected,
-			...(await verify(c, o.trust)),
-			browser:
-				o.browser && !o.visual
-					? await capture(site(c), o.allowOrigin, false, {
-							interact: o.interact,
-						})
-					: undefined,
-		};
-		r.results = data.results;
-		r.testSuites = data.testSuites;
-		compareTests(r);
-		r.browser = data.browser;
-		const persist = o.visual
-			? await visual(r, site(c), c.visual, o, true, o.browser)
-			: undefined;
-		data.browser = r.browser;
-		for (const x of r.results)
-			if (x.state !== "passed")
-				add(
-					r,
-					"package.json",
-					x.script,
-					"exit 0",
-					x.state,
-					`exit ${x.code}`,
-					x.state === "failed" ? "verified" : "unverified",
-				);
-		if (!r.results.length && !r.browser && !r.visual)
+	.action(async (o) => snapshot(settings(), o));
+async function snapshot(
+	c: Config,
+	o: {
+		trust?: boolean;
+		browser?: boolean;
+		visual?: boolean;
+		allowOrigin?: string;
+		interact?: boolean;
+		json?: boolean;
+	},
+	initial = false,
+) {
+	const time = new Date(),
+		id = `${time.getTime()}-${randomUUID()}`;
+	if (o.browser || o.visual) authorize(site(c), o.allowOrigin);
+	const r = report("snapshot", id);
+	const data = {
+		id,
+		time: time.toISOString(),
+		git: initial ? undefined : info(),
+		files: files(),
+		manager: c.manager,
+		patterns: c.protected,
+		...(await verify(c, !!o.trust)),
+		browser:
+			o.browser && !o.visual
+				? await capture(site(c), o.allowOrigin, false, {
+						interact: o.interact,
+					})
+				: undefined,
+	};
+	r.results = data.results;
+	r.testSuites = data.testSuites;
+	compareTests(r);
+	r.browser = data.browser;
+	const persist = o.visual
+		? await visual(r, site(c), c.visual, o, true, o.browser)
+		: undefined;
+	data.browser = r.browser;
+	for (const x of r.results)
+		if (x.state !== "passed")
 			add(
 				r,
 				"package.json",
-				"scripts",
-				"configured checks",
-				"none",
-				"file baseline only",
-				"suspected",
+				x.script,
+				"exit 0",
+				x.state,
+				`exit ${x.code}`,
+				x.state === "failed" ? "verified" : "unverified",
 			);
-		assess(r);
-		if (r.results.some((x) => !["passed", "failed"].includes(x.state)))
-			r.exitCode = 2;
-		directory();
-		persist?.();
-		const tmp = `${dir}/${randomUUID()}.tmp`;
-		writeFileSync(
-			tmp,
-			json({ ...data, visual: r.exitCode ? undefined : r.visual?.name }),
-			{ flag: "wx", mode: 0o600 },
+	if (!r.results.length && !r.browser && !r.visual)
+		add(
+			r,
+			"package.json",
+			"scripts",
+			"configured checks",
+			"none",
+			"file baseline only",
+			"suspected",
 		);
-		try {
-			const destination = `${dir}/${id}.json`;
-			if (lstatSync(destination, { throwIfNoEntry: false }))
-				throw Error("Baseline already exists");
-			renameSync(tmp, destination);
-		} finally {
-			if (lstatSync(tmp, { throwIfNoEntry: false })) unlinkSync(tmp);
-		}
-		finish(r, o.json);
+	assess(r);
+	if (r.results.some((x) => !["passed", "failed"].includes(x.state)))
+		r.exitCode = 2;
+	r.verification = describe(r);
+	directory();
+	if (initial && r.exitCode) {
+		console.error(
+			"Setup incomplete. No baseline saved. Resolve the findings and retry.",
+		);
+		finish(r, false);
+		return;
+	}
+	persist?.();
+	const tmp = `${dir}/${randomUUID()}.tmp`;
+	writeFileSync(
+		tmp,
+		json({ ...data, visual: r.exitCode ? undefined : r.visual?.name }),
+		{ flag: "wx", mode: 0o600 },
+	);
+	try {
+		const destination = `${dir}/${id}.json`;
+		if (lstatSync(destination, { throwIfNoEntry: false }))
+			throw Error("Baseline already exists");
+		renameSync(tmp, destination);
+	} finally {
+		if (lstatSync(tmp, { throwIfNoEntry: false })) unlinkSync(tmp);
+	}
+	if (initial && !r.results.length && !r.browser && !r.visual) {
+		finish(r, false, true);
+		console.log(
+			"File baseline saved.",
+			id,
+			"Scripts, browser and visual checks omitted.",
+		);
+	} else finish(r, !!o.json);
+}
+for (const cmd of ["connect", "disconnect"]) {
+	const action = cli
+		.command(`${cmd} [client]`)
+		.description(
+			cmd === "connect"
+				? "Preview project-local MCP registration"
+				: "Preview removal of a matching local registration",
+		)
+		.option("--dry-run", "Preview only, even with --yes")
+		.option("--json", "Structured output")
+		.option("--yes", "Confirm the previewed change");
+	if (cmd === "connect")
+		action
+			.option("--list", "Inspect local client configurations")
+			.option("--allow-verify", "Allow verification and report writes")
+			.option("--trust", trust)
+			.option("--browser", "Allow configured local browser verification");
+	action.action(async (name, o) => {
+		const { connect } = await import("./connect.js");
+		connect(name, o, cmd === "disconnect", settings);
 	});
+}
+cli
+	.command("doctor")
+	.description("Read-only readiness checks; no project scripts")
+	.option("--json", "Structured diagnostics")
+	.option("--probe", "Send HEAD to the first configured loopback route")
+	.action((o) => diagnose(settings, baseline, o.probe, o.json));
+cli
+	.command("setup")
+	.description("Guide local configuration and optional first capture")
+	.option("--profile <mode>", "basic, standard or full")
+	.option(
+		"--non-interactive",
+		"Accept suggested settings without prompting (default basic)",
+	)
+	.option(
+		"--protect <paths...>",
+		"Replace suggested protection for new settings",
+	)
+	.option("--origin <url>", "Local origin for full mode, default route /")
+	.option("--visual", "Include public screenshots with full mode")
+	.option("--snapshot", "Capture only when no baseline exists")
+	.option("--trust", trust)
+	.action(async (o: Setup) => {
+		const state = lstatSync(dir, { throwIfNoEntry: false });
+		if (state) directory();
+		const existing =
+			state && lstatSync(config, { throwIfNoEntry: false })
+				? settings()
+				: undefined;
+		const stamp = manifestStamp();
+		const {
+			c,
+			capture,
+			flags,
+			visual,
+			full,
+			trust: authorized,
+		} = await guide(o, existing);
+		if (stamp !== manifestStamp())
+			throw Error("Manifest changed during setup. Review and retry.");
+		directory(true);
+		acquire([
+			`${dir}/config.lock`,
+			...(capture
+				? [
+						`${dir}/verification.lock`,
+						...(visual ? [`${dir}/visual.lock`] : []),
+					]
+				: []),
+		]);
+		if (existing && digest(settings()) !== digest(existing))
+			throw Error("Configuration changed. Retry setup.");
+		const previous = baseline();
+		if (capture && previous)
+			throw Error(
+				"Existing baseline preserved. Review unbreak status and use unbreak check.",
+			);
+		if (!existing) writeFileSync(config, json(c), { flag: "wx", mode: 0o600 });
+		console.log(
+			"Keep .unbreak/ private and Git-ignored. Review scripts before --trust.",
+		);
+		if (previous?.visual && !visual)
+			console.log(
+				"Visual baseline present. Include --visual for visual coverage.",
+			);
+		if (capture)
+			await snapshot(c, { trust: authorized, browser: full, visual }, true);
+		else
+			console.log(
+				previous
+					? "Existing baseline preserved. Check coverage with unbreak doctor."
+					: "No baseline captured.",
+			);
+		console.log(
+			"Next: unbreak " +
+				((capture && !process.exitCode) || previous
+					? flags
+						? "check"
+						: "diff"
+					: "snapshot") +
+				flags,
+		);
+	});
+function manifestStamp() {
+	return lstatSync("package.json", { throwIfNoEntry: false })
+		? digest(guardedJSON("package.json"))
+		: "";
+}
 cli
 	.command("diff")
 	.description("Compare project files with a snapshot")
@@ -554,15 +705,36 @@ cli
 			);
 		if (!changes.length) console.log("No file changes");
 	});
-verification("check")
+profiles(verification("check"))
 	.description("Compare files, scripts and optional browser checks")
 	.option("-b, --baseline <id>", "Snapshot ID from status, defaults to newest")
 	.action(async (o) => {
-		finish(await comparison(o), o.json);
+		const profile = select(o);
+		const live = profile && process.stderr.isTTY && !o.json && !process.env.CI;
+		const start = performance.now();
+		const stage = (name: string) => {
+			if (live)
+				process.stderr.write(
+					"\r\x1b[2K" +
+						profile +
+						" · " +
+						name +
+						" · " +
+						((performance.now() - start) / 1000).toFixed(1) +
+						"s",
+				);
+		};
+		try {
+			const result = await comparison({ ...o, profile }, undefined, stage);
+			finish(result, o.json);
+		} finally {
+			if (live) process.stderr.write("\r\x1b[2K");
+		}
 	});
-import { monitor, interval, type Session } from "./watch.js";
-cli
-	.command("watch")
+
+import { interval, monitor, type Session } from "./watch.js";
+
+profiles(cli.command("watch"))
 	.description("Monitor files against a fixed baseline until Ctrl+C")
 	.option("-b, --baseline <id>", "Pin this baseline instead of the newest")
 	.option("--debounce <ms>", "Quiet period", interval, 300)
@@ -572,6 +744,7 @@ cli
 	.option("--interact", "Authorize configured read-only interactions")
 	.option("--allow-origin <origin>", "Authorize this exact remote origin")
 	.action(async (o) => {
+		const profile = select(o, true);
 		settings();
 		if (!o.browser && (o.interact || o.allowOrigin))
 			throw Error("Use --browser for browser permissions");
@@ -591,6 +764,7 @@ cli
 				comparison(
 					{
 						...o,
+						profile,
 						baseline: b.id,
 						trust: session.authorized && o.trust,
 						browser: session.authorized && o.browser,
@@ -603,6 +777,7 @@ cli
 	});
 async function comparison(
 	o: {
+		profile?: Profile;
 		baseline?: string;
 		browser?: boolean;
 		visual?: boolean;
@@ -613,16 +788,86 @@ async function comparison(
 		revision?: string;
 	},
 	session?: Session,
+	stage?: (name: string) => void,
 ) {
+	const start = performance.now();
+	stage?.("Baseline");
 	const c = settings(),
+		profile = o.profile,
+		quick = profile === "quick",
+		full = profile === "full";
+	const layers: Partial<Layers> = {};
+	let b: Snapshot | undefined;
+	try {
 		b = baseline(o.baseline);
+	} catch (e) {
+		if (!profile) throw e;
+	}
+	if (!b && profile) {
+		const missing = report("check");
+		add(
+			missing,
+			config,
+			"baseline",
+			"usable snapshot",
+			"missing or incompatible",
+			"Review unbreak status and snapshot",
+			"unverified",
+		);
+		missing.verification = describe(missing, profile, {
+			inventory: "missing snapshot",
+			protectedPaths: "missing snapshot",
+			scripts: "missing snapshot",
+			individualTests: "missing snapshot",
+			browser: "missing snapshot",
+			visual: "missing snapshot",
+		});
+		missing.elapsedMs = Math.round(performance.now() - start);
+		return missing;
+	}
 	if (!b)
 		throw Error(
 			"No baseline. Run unbreak snapshot first. Review configured scripts before using --trust.",
 		);
-	if (o.browser || o.visual) authorize(site(c), o.allowOrigin);
+	if (!profile && (o.browser || o.visual)) authorize(site(c), o.allowOrigin);
 	const r = report("check", b.id);
-	const inventory = session?.inventory ?? files();
+	if (session?.incremental) layers.inventory = "incremental scan";
+	function gap(key: keyof Layers, why: Layers[keyof Layers]) {
+		layers[key] = why;
+		add(
+			r,
+			config,
+			`${key} coverage`,
+			"requested comparison",
+			why,
+			"Review profile, permissions and snapshot",
+			"unverified",
+		);
+	}
+	if (full) {
+		if (!o.browser) gap("browser", "requires --browser");
+		else if (!c.browser) gap("browser", "not configured");
+		else if (!b.browser) gap("browser", "missing browser baseline");
+		else if (c.browser.interactions?.length && !o.interact)
+			gap("browser", "requires --interact");
+		else
+			try {
+				authorize(site(c), o.allowOrigin);
+			} catch {
+				gap("browser", "requires authorized origin or valid routes");
+			}
+		if (!o.visual) gap("visual", "requires --visual");
+		else if (!c.visual) gap("visual", "not configured");
+		else if (!b.visual && !o.name) gap("visual", "missing visual baseline");
+		else if (layers.browser) gap("visual", "unavailable or incompatible");
+		o = { ...o, browser: !layers.browser, visual: !layers.visual };
+	}
+	stage?.("File inventory");
+	const inventory =
+		session?.inventory ??
+		(profile && Object.keys(b.files).length >= 768
+			? await (await import("./parallel.js")).parallelFiles()
+			: files());
 	r.context = {
 		version: cli.version() ?? "",
 		run: randomUUID(),
@@ -643,7 +888,7 @@ async function comparison(
 				d.kind,
 				"SHA-256 file inventory",
 			);
-	if (b.manager !== c.manager && b.results.length)
+	if (!quick && b.manager !== c.manager && b.results.length)
 		add(
 			r,
 			config,
@@ -663,72 +908,114 @@ async function comparison(
 			"configuration comparison",
 			"unverified",
 		);
-	for (const old of b.results)
-		if (!c.checks.includes(old.script))
+	if (!quick)
+		for (const old of b.results)
+			if (!c.checks.includes(old.script))
+				add(
+					r,
+					"package.json",
+					old.script,
+					"configured",
+					"removed",
+					"script list",
+					"unverified",
+				);
+	if (profile && !quick) {
+		if (!c.checks.length && !full) gap("scripts", "not configured");
+		if (c.checks.length && !o.trust) {
+			gap("scripts", "requires --trust");
+			layers.individualTests = "scripts skipped";
+		} else if (
+			c.checks.some(
+				(n) =>
+					!b?.results.some(
+						(x) => x.script === n && ["passed", "failed"].includes(x.state),
+					),
+			)
+		)
+			add(
+				r,
+				config,
+				"script baseline",
+				"comparable results",
+				"absent or incomplete",
+				"Review configured checks",
+				"unverified",
+			);
+	}
+	if (!quick && !layers.scripts) {
+		stage?.("Script checks");
+		if (session && !o.trust && c.checks.length) {
+			layers.scripts = "requires --trust";
+			layers.individualTests = "scripts skipped";
+			add(
+				r,
+				config,
+				"coverage",
+				"reviewed scripts",
+				"not run",
+				"Execution disabled or paused",
+				"unverified",
+			);
+		} else
+			Object.assign(
+				r,
+				await verify(c, !!o.trust, session?.signal, session?.guard),
+			);
+		session?.guard();
+		session?.signal.throwIfAborted();
+		const handled = compareTests(r, b);
+		for (const x of r.results) {
+			if (x.state === "passed" || handled.has(x.script)) continue;
+			const old =
+				b.manager === c.manager
+					? b.results.find((y) => y.script === x.script)
+					: undefined;
+			const label =
+				x.state === "failed" && old?.state === "passed"
+					? "verified"
+					: x.state === "failed" && old?.state === "failed"
+						? "pre-existing"
+						: "unverified";
 			add(
 				r,
 				"package.json",
-				old.script,
-				"configured",
-				"removed",
-				"script list",
-				"unverified",
+				x.script,
+				"exit 0",
+				label === "verified"
+					? `NEW FAILURE exit ${x.code}`
+					: label === "pre-existing"
+						? `pre-existing failure exit ${x.code}`
+						: x.state,
+				`baseline exit ${old?.code ?? "unknown"}`,
+				label,
 			);
-	if (session && !o.trust && c.checks.length) {
-		add(
-			r,
-			config,
-			"coverage",
-			"reviewed scripts",
-			"not run",
-			"Execution disabled or paused",
-			"unverified",
-		);
-	} else
-		Object.assign(
-			r,
-			await verify(c, !!o.trust, session?.signal, session?.guard),
-		);
-	session?.guard();
-	session?.signal.throwIfAborted();
-	const handled = compareTests(r, b);
-	for (const x of r.results) {
-		if (x.state === "passed" || handled.has(x.script)) continue;
-		const old =
-			b.manager === c.manager
-				? b.results.find((y) => y.script === x.script)
-				: undefined;
-		const label =
-			x.state === "failed" && old?.state === "passed"
-				? "verified"
-				: x.state === "failed" && old?.state === "failed"
-					? "pre-existing"
-					: "unverified";
-		add(
-			r,
-			"package.json",
-			x.script,
-			"exit 0",
-			label === "verified"
-				? `NEW FAILURE exit ${x.code}`
-				: label === "pre-existing"
-					? `pre-existing failure exit ${x.code}`
-					: x.state,
-			`baseline exit ${old?.code ?? "unknown"}`,
-			label,
-		);
+		}
 	}
-	const persist = o.visual
-		? await visual(
-				r,
-				site(c),
-				c.visual,
-				{ ...o, name: o.name ?? b.visual },
-				false,
-				!!o.browser,
-			)
-		: undefined;
-	if (b.visual && !o.visual)
+	let persist: (() => void) | undefined;
+	try {
+		if (o.browser || o.visual)
+			stage?.(o.visual ? "Browser and screenshots" : "Browser");
+		persist = o.visual
+			? await visual(
+					r,
+					site(c),
+					c.visual,
+					{ ...o, name: o.name ?? b.visual },
+					false,
+					!!o.browser,
+				)
+			: undefined;
+	} catch (error) {
+		if (!full) throw error;
+		delete r.visual;
+		gap("visual", "unavailable or incompatible");
+		if (!r.browser && o.browser) {
+			gap("browser", "unavailable or incompatible");
+			o.browser = false;
+		}
+	}
+	if (!profile && b.visual && !o.visual)
 		add(
 			r,
 			config,
@@ -739,12 +1026,17 @@ async function comparison(
 			"unverified",
 		);
 	if (o.browser) {
-		r.browser ??= await capture(site(c), o.allowOrigin, false, {
-			interact: o.interact,
-			signal: session?.signal,
-		});
-		assess(r, b.browser);
-	} else if (b.browser || (!r.results.length && !o.visual))
+		try {
+			r.browser ??= await capture(site(c), o.allowOrigin, false, {
+				interact: o.interact,
+				signal: session?.signal,
+			});
+			assess(r, b.browser);
+		} catch (error) {
+			if (!full) throw error;
+			gap("browser", "unavailable or incompatible");
+		}
+	} else if (!profile && (b.browser || (!r.results.length && !o.visual)))
 		add(
 			r,
 			config,
@@ -754,6 +1046,9 @@ async function comparison(
 			"no scripts or browser scope omitted",
 			"unverified",
 		);
+	stage?.("Report");
+	if (profile) r.elapsedMs = Math.round(performance.now() - start);
+	r.verification = describe(r, profile, layers);
 	if (r.visual) r.context.visualRevision = r.visual.base;
 	group(r);
 	r.checksum = digest(r);
@@ -772,10 +1067,13 @@ cli.hook("preAction", (_, cmd) => {
 	const paths = [
 		...(editing ? [".unbreak/config.lock"] : []),
 		...(verification ? [".unbreak/verification.lock"] : []),
-		...(cmd.opts().visual || cmd.parent === vcli
+		...((cmd.name() !== "setup" && cmd.opts().visual) || cmd.parent === vcli
 			? [".unbreak/visual.lock"]
 			: []),
 	];
+	acquire(paths);
+});
+function acquire(paths: string[]) {
 	if (paths.length) directory();
 	for (const path of paths) {
 		try {
@@ -789,7 +1087,7 @@ cli.hook("preAction", (_, cmd) => {
 			throw e;
 		}
 	}
-});
+}
 cli
 	.parseAsync()
 	.finally(() => {

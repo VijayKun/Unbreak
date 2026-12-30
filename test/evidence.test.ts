@@ -4,10 +4,10 @@ import {
 	readFileSync,
 	writeFileSync,
 	readdirSync,
-	rmSync,
 	linkSync,
 	truncateSync,
 } from "node:fs";
+import { rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { it, expect, afterEach, vi } from "vitest";
@@ -209,12 +209,18 @@ it("bounds prompt output, excludes hostile values and escapes HTML", () => {
 	expect(prompt(r)).toEqual(p);
 });
 let dir = "";
-afterEach(() => {
+// A timed-out Windows child may briefly retain its working directory.
+afterEach(async () => {
 	if (dir) {
-		rmSync(dir, { recursive: true, force: true, maxRetries: 12 });
+		await rm(dir, {
+			recursive: true,
+			force: true,
+			maxRetries: 20,
+			retryDelay: 100,
+		});
 		dir = "";
 	}
-});
+}, 30000);
 const path = (s: string) => join(dir, s);
 const put = (s: string, value: string) => writeFileSync(path(s), value);
 const get = (s: string) => readFileSync(path(s), "utf8");
@@ -287,6 +293,15 @@ it("uses a genuine Vitest reporter through the compiled CLI, detects a swap and 
 	expect(get(`.unbreak/${snap.baseline}.json`)).not.toContain("SYNTHETIC");
 	cli(2, "prompt");
 	cases(0, 1);
+	const standard = JSON.parse(
+		cli(1, "check", "--standard", "--trust", "--json"),
+	);
+	expect(standard.verification.layers.individualTests).toBe("compared");
+	expect(standard.summary).toMatchObject({
+		verified: 1,
+		"pre-existing": 1,
+		resolved: 1,
+	});
 	const r = JSON.parse(cli(1, "check", "--trust", "--json"));
 	expect(r.testDeltas.map((d: { kind: string }) => d.kind).sort()).toEqual([
 		"existing",

@@ -53,3 +53,25 @@ Metadata and events cannot provide an atomic snapshot or guarantee immediate det
 The stdio server grants any connected client the capabilities authorized at launch. By default, verification and local report writes are disabled. Default inspection omits raw test logs, environment, screenshot bytes and network metadata. Tool calls cannot grant script, browser or interaction permissions. Only launch with reviewed flags. Session grants are revoked when reviewed configuration and recognizable script entry points change, including ignored files. Symlinked entry points are refused. The guard does not monitor every transitive script dependency or detect a change restored between requests. Output is derived from untrusted local data and can be shared by a client with its model provider. Keep sensitive data outside projects and review client policies. MCP is not an operating-system sandbox.
 
 The local verification lock coordinates check, snapshot, scan, flows run, watch and MCP verification. Visual comparisons additionally use the visual lock. Visual approval uses the visual lock. Avoid other concurrent report writers. Cancellation and detached subprocess cleanup remain best effort.
+
+## Development onboarding
+
+Setup does not persist trust. Review scripts and lifecycle hooks before consenting. Full setup accepts loopback origins only and never starts the app. Screenshots need separate consent. Doctor inspects local metadata without running package scripts. Only --probe requests a reviewed local route via HEAD. Keep .unbreak private.
+
+## Project-local client settings
+
+Review the exact absolute paths and persistent grants before confirming connect. Only connect trusted projects with trusted installations. A local client can start the configured executable automatically. Never commit machine-specific registrations or backups. Keep the OS temporary directory private. Unbreak never needs client login data or global configuration writes. Project files can already contain credentials. Parsing is local, and previews include only the generated registration and selected grants.
+
+The writer rejects linked files and unexpected directory links, validates syntax and checks the edited document against the requested change. It coordinates its own writers using exclusive locks, saves an existing file privately, stages a replacement and rechecks the original before rename. New files use exclusive creation. File modes and ACLs can change on replacement. This cannot defend against a hostile local process swapping paths in a race or a crash during a first write. Close editors and review permissions after changes. Follow [recovery instructions](docs/connect.md). Disconnect does not stop a running client or revoke a separate global registration.
+
+## Verification profiles
+
+Profiles never grant script, interaction, browser or remote access. Quick checks files only. A narrower report replaces the latest report and cannot attest to skipped layers. Inspect verification.profile, layers and incomplete before relying on a result. Profile selection cannot upgrade MCP operator grants. Run Full in the foreground CLI. Neither watch nor MCP authorizes screenshot capture through a profile.
+
+## Compact exports
+
+Compact HTML contains private screenshots, including hidden and filtered items. Keep it local. A fixed script authorized by a SHA-256 content security policy restores repeated images and filters cards. Report values are escaped as data and never inserted into script source. External resources are blocked. Only open trusted exports. The standard export remains script-free. A shared browser process lasts one capture operation, with fresh contexts and unchanged origin and interaction restrictions.
+
+## Candidate upgrades
+
+Check the archive SHA-256 against a trusted copy before installing. Keep backups and reports private. Recheck client launch paths and grants after an upgrade. Disconnect obsolete registrations before removing their executable. A successful Quick check provides no script or browser assurance.

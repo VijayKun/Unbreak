@@ -274,3 +274,19 @@ Unexpected changes or unavailable notifications cause full scans. In degraded mo
 ## MCP stdio
 
 See the [MCP guide](mcp.md) for configuration, launch permissions and untested client examples. The `mcp` command supports `--root`, `--allow-verify`, `--trust`, `--browser`, `--interact` and `--allow-origin`. Agent-supplied tool arguments cannot enable these permissions. Run one writer per project and inspect stale or incomplete results.
+
+## Onboarding
+
+See [setup profiles and read-only diagnostics](onboarding.md). Existing configurations retain their original format.
+
+See [project-local client settings](connect.md) for stdio configuration locations, permissions and recovery.
+
+## Verification scope
+
+[Quick, Standard and Full](profiles.md) select per-invocation coverage. No settings migration is required.
+
+## Local report options
+
+Run `unbreak report --html --compact` after the desired check. Each unique PNG is integrity checked and embedded once. JavaScript must be enabled to display duplicates and filters. Route, viewport, component and changed/review controls filter comparison cards. Severity filters findings and groups. Totals always describe the original report. Zero changed pixels can still require structural review. Within tolerance means the configured policy accepted a difference. Filters never approve evidence or alter JSON. The default HTML works without scripts.
+
+Named checks add elapsedMs for comparison through assessment, excluding CLI startup and final persistence. Live stages appear on interactive stderr outside CI, except with --json. The concise view counts pre-existing observations and unchanged images. Use report --json for individual records.

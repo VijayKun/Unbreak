@@ -61,3 +61,13 @@ Events increment a generation and collect dirty names, bounded at 8,192 before s
 ## MCP stdio
 
 The CLI dynamically imports src/mcp.ts only for the MCP command. The official SDK owns stdio framing and tool schema validation. The server receives narrow callbacks for the existing baseline, file, report and comparison engines. It pins the startup working directory and uses fixed-format identifiers. Report inspection rechecks checksum and comparison context. A single active verification holds the local verification lock and propagates cancellation to the existing script runner. Responses use bounded projections.
+
+## Local client adapters
+
+Connect and doctor dynamically load src/connect.ts. Fixed project paths, structural JSON edits and an appended TOML block keep client settings separate from verification. Parsed before/after comparisons guard unrelated settings. No client executable is launched during discovery. The generated stdio invocation uses the existing MCP server and its authorization checks.
+
+## Verification profiles
+
+The profiles module selects execution scope and constructs bounded coverage metadata. All profiles share comparison, classifications, snapshot selection and report persistence. A named one-shot check with at least 768 baseline paths queues at most ten concurrent descriptor opens through Node’s filesystem pool using the existing Git and exclusion rules. It re-enumerates paths before accepting results. A single synchronous reader shares one 128 KiB buffer across completions, checks handle and path identity and always closes the descriptor. Errors stop new work and drain outstanding opens. No hash survives into another invocation. Like legacy snapshots, this is not an atomic filesystem snapshot. Watch retains its in-memory inventory, reconciliation and post-run guards. MCP reuses the preflight inventory for comparison and still rechecks after verification. Trust fingerprinting is independent. Full combines functional checks with the first visual viewport. Identical screenshot references share one integrity-checked buffer for comparison. HTML is opt-in.
+
+One visual invocation owns one lazy Chromium process. Each viewport still runs the existing origin checks and creates isolated contexts. The owner closes the process on success or error. Byte-identical PNGs share a decode and omit the comparison mask while retaining grayscale evidence.

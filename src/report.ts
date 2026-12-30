@@ -1,8 +1,9 @@
-import { group, type Group } from "./groups.js";
-import type { Suite } from "./tests/schema.js";
-import type { Delta } from "./tests/compare.js";
 import type { Capture, Probe } from "./browser.js";
+import { type Group, group } from "./groups.js";
+import { label, type Scope } from "./profiles.js";
 import type { compare, Result } from "./project.js";
+import type { Delta } from "./tests/compare.js";
+import type { Suite } from "./tests/schema.js";
 export type Finding = {
 	id?: string;
 	groupId?: string;
@@ -21,6 +22,8 @@ export type Finding = {
 		| "resolved";
 };
 export type Report = {
+	verification?: Scope;
+	elapsedMs?: number;
 	testSuites?: Suite[];
 	testDeltas?: Delta[];
 	coverage?: {
@@ -151,21 +154,36 @@ export function display(r: Report, structured: boolean) {
 		return;
 	}
 	console.log(r.command, r.time, r.baseline ?? "");
+	console.log(label(r));
+	const concise = r.elapsedMs !== undefined;
+	if (concise) {
+		const count = (kind: string) =>
+			r.findings.filter((f) => f.classification === kind).length;
+		console.log(
+			`Comparison · ${r.elapsedMs} ms · ${r.changes.length} files changed · ${count("verified")} new verified · ${count("pre-existing")} pre-existing · ${count("unverified")} incomplete`,
+		);
+	}
 	if (r.visual) {
 		console.log("Visual", r.visual.name, "run", r.visual.run);
-		for (const i of r.visual.items)
+		if (concise)
 			console.log(
-				i.shot.key,
-				i.shot.path,
-				i.shot.view.name,
-				i.shot.component,
-				i.review ? "REVIEW" : i.before ? "within tolerance" : "captured",
-				i.changed ?? "-",
-				"pixels",
-				i.percent?.toFixed(4) ?? "-",
-				"%",
-				i.diff ? `.unbreak/visual/${i.diff}.png` : "",
+				"Unchanged (0 pixels)",
+				r.visual.items.filter((i) => i.changed === 0 && !i.review).length,
 			);
+		for (const i of r.visual.items)
+			if (!concise || i.changed !== 0 || i.review)
+				console.log(
+					i.shot.key,
+					i.shot.path,
+					i.shot.view.name,
+					i.shot.component,
+					i.review ? "REVIEW" : i.before ? "within tolerance" : "captured",
+					i.changed ?? "-",
+					"pixels",
+					i.percent?.toFixed(4) ?? "-",
+					"%",
+					i.diff ? `.unbreak/visual/${i.diff}.png` : "",
+				);
 	}
 	for (const d of r.changes)
 		console.log(
@@ -198,7 +216,7 @@ export function display(r: Report, structured: boolean) {
 			"of",
 			r.visual.items.length,
 		);
-	const groups = group(r);
+	const groups = r.groups ?? group(r);
 	if (r.coverage) console.log("Test coverage", JSON.stringify(r.coverage));
 	if (groups.length)
 		console.log(
@@ -208,27 +226,29 @@ export function display(r: Report, structured: boolean) {
 			r.findings.length,
 		);
 	for (const g of groups)
-		console.log(
-			"Group",
-			g.id,
-			g.classification,
-			JSON.stringify(g.method),
-			g.count,
-		);
+		if (!concise || g.count > 1)
+			console.log(
+				"Group",
+				g.id,
+				g.classification,
+				JSON.stringify(g.method),
+				g.count,
+			);
 	for (const f of r.findings)
-		console.log(
-			f.id,
-			f.severity,
-			f.classification,
-			JSON.stringify(f.route),
-			clean(f.method),
-			"expected",
-			clean(f.expected),
-			"actual",
-			clean(f.actual),
-			"evidence",
-			clean(f.evidence),
-		);
+		if (!concise || f.classification !== "pre-existing")
+			console.log(
+				f.id,
+				f.severity,
+				f.classification,
+				JSON.stringify(f.route),
+				clean(f.method),
+				"expected",
+				clean(f.expected),
+				"actual",
+				clean(f.actual),
+				"evidence",
+				clean(f.evidence),
+			);
 	console.log(
 		r.exitCode === 1
 			? r.command === "check"
@@ -237,7 +257,9 @@ export function display(r: Report, structured: boolean) {
 			: r.exitCode === 2
 				? "Verification incomplete"
 				: r.command === "check"
-					? "No new verified failures"
+					? r.verification?.profile === "quick"
+						? "No new protected-file failures (files only)"
+						: "No new verified failures within reported scope"
 					: "Verification complete",
 	);
 }

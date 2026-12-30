@@ -6,41 +6,29 @@
 
 [Website](https://unbreakcli.pages.dev/) · [Documentation](https://github.com/VijayKun/Unbreak/tree/main/docs) · [GitHub](https://github.com/VijayKun/Unbreak) · [Report an issue](https://github.com/VijayKun/Unbreak/issues) · [Security](https://github.com/VijayKun/Unbreak/security/policy)
 
-> **Experimental public beta.** Install with the explicit `@beta` tag. At the first public release, npm assigned both `latest` and `beta` to `0.5.0-beta.1` and rejected removal of `latest`. An untagged install may select experimental software. Independent developer acceptance is still pending.
+> **0.6.0-beta.1 release candidate** · Unpublished. Node 22+ and Git recommended. Independent developer acceptance pending. The registry beta may differ.
 
-See the [browser installation and static export guide](https://github.com/VijayKun/Unbreak/blob/beta-3-reliability/docs/configuration.md#optional-browser-verification), [visual tolerance examples](https://github.com/VijayKun/Unbreak/blob/beta-3-reliability/docs/configuration.md#reading-subtle-changes) and [MCP diagnostics](https://github.com/VijayKun/Unbreak/blob/beta-3-reliability/docs/mcp.md#verification-diagnostics) for the beta.3 development candidate. The registry beta may differ.
+## First comparison
 
-## Try it in a project you trust
-
-Use Git, Node.js 22 or newer and npm. Start in a disposable checkout with a passing `npm test`. Add `.unbreak/` to `.gitignore` before capturing a baseline.
+In a disposable copy of a project, keep the supplied archive outside the project and adjust its path below.
 
 ```sh
-npm install --save-dev --save-exact --ignore-scripts unbreak-cli@beta
-npx --no-install unbreak --version
-npx --no-install unbreak init
-npx --no-install unbreak status
+npm install -D --save-exact --ignore-scripts ../unbreak-cli-0.6.0-beta.1.tgz
+npx --no-install unbreak setup --non-interactive --snapshot
+npx --no-install unbreak check --quick
 ```
 
-Read `.unbreak/config.json` and the scripts in `package.json`. **Only pass `--trust` after reviewing the code.** Scripts run with your permissions. To flag changes to a test, run `npx --no-install unbreak protect add test.cjs` before the snapshot, replacing `test.cjs` with your test path.
+Review suggested paths with `npx --no-install unbreak protect list`. For a controlled demo, append `--protect index.html` to setup in a fresh static project, edit that file and repeat Quick. Restore the edit and repeat against the same baseline. Basic needs no browser or script permission. Keep .unbreak/ private and ignored. Run `npx --no-install unbreak doctor --json` for diagnostics. Prefix the examples below with `npx --no-install` for local installs.
 
-```sh
-npx --no-install unbreak snapshot --trust
-```
+[Setup](docs/onboarding.md) · [Upgrade from beta.3](docs/rc-06.md) · [Browser and visuals](docs/configuration.md)
 
-Keep the baseline ID. Make one small change, then run the check. For example, in a sample cart that charges 450 cents per item, change `price * quantity` to `price`. A test expecting 1,350 cents for three items should fail.
+### Choose verification coverage
 
-```sh
-npx --no-install unbreak check --trust
-```
+Use `unbreak check --quick` for protected files, `unbreak check --standard --trust` for reviewed package checks, and `unbreak check --full --trust --browser --visual` for configured browser and approved visual comparisons. Quick never tests application behavior. Review grants and existing baselines first. See [verification profiles, exit codes and watch mode](docs/profiles.md).
 
-A verified regression returns exit code **1**. Inspect the evidence and generate a prompt for your editor or agent.
+### Connect a coding client locally
 
-```sh
-npx --no-install unbreak report
-npx --no-install unbreak prompt
-```
-
-Restore the calculation and repeat `npx --no-install unbreak check --trust` against the same baseline. Expect **0** when the check passes. Exit **2** means the run needs attention. Investigate the diagnostic before trusting the result.
+Preview `unbreak connect codex` and confirm with `unbreak connect codex --yes`. Use `unbreak connect --list` for project settings and dependency checks. The default is inspection only. [Client setup, authorization, disconnect and recovery](docs/connect.md) covers Codex, Antigravity, Cursor and Claude Code.
 
 ## What Unbreak checks
 
@@ -117,3 +105,7 @@ Restart the server and check for seven tools: `status`, `baseline`, `diff`, `rep
 ## License
 
 [MIT](https://github.com/VijayKun/Unbreak/blob/main/LICENSE) © 2026 Unbreak contributors.
+
+## Reviewing a comparison
+
+Run `unbreak check --quick` for a complete content scan without scripts. Named checks show elapsed comparison time and separate new, pre-existing and incomplete observations. Interactive stage updates go to stderr. Use `--json` for automation. After a visual check, use `unbreak report --html --compact` for a private offline copy with filters and lossless image reuse. Use `unbreak report --html` for script-free viewing. See [profiles](docs/profiles.md).

@@ -8,7 +8,7 @@ Tool responses omit screenshot images, raw test output and browser metadata. Tre
 
 ## Client examples
 
-These examples are based on official documentation and have not been tested with the named clients. Replace both paths. Use the actual Node executable and an absolute CLI path. The project must already be initialized.
+For the 0.6 development build, use the [local connection guide and native test results](connect.md). The following manual examples are illustrative. Replace both paths. Use the actual Node executable and an absolute CLI path. The project must already be initialized.
 
 Codex supports local servers in its [configuration](https://developers.openai.com/codex/mcp/).
 
@@ -47,3 +47,7 @@ Tool errors return isError with static text and structuredContent.error containi
 | unavailable | Inspect the local CLI privately. |
 
 Completed comparisons can still have incomplete coverage. Inspect exitCode, summary and diagnostics on verify, report and regressions. For browser_baseline select a snapshot with matching browser settings. For visual_omitted repeat the original CLI check with --visual. MCP does not perform visual verification. These messages do not grant permissions.
+
+## Verification profiles
+
+The development verify tool accepts an optional profile string (quick, standard or full). Quick and Standard narrow the authorized scope. Full returns full_requires_cli without executing a comparison. See [permissions and coverage](profiles.md). No other tool accepts a profile or execution permission.

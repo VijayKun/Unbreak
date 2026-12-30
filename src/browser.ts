@@ -7,6 +7,9 @@ import spawn from "cross-spawn";
 import type { Page } from "playwright";
 
 const version = "1.66.1";
+
+export { version as playwrightVersion };
+
 const cache = join(homedir(), ".cache", "unbreak", `playwright-${version}`);
 function runtime() {
 	for (const req of [
@@ -101,6 +104,7 @@ export type Interaction = {
 	to?: string;
 };
 export type Visit = {
+	session?: { browser?: import("playwright").Browser };
 	signal?: AbortSignal;
 	viewport?: { width: number; height: number };
 	interact?: boolean;
@@ -273,9 +277,12 @@ export async function capture(
 		);
 	const { chromium } = req("playwright") as typeof import("playwright");
 	visit.signal?.throwIfAborted();
-	const browser = await chromium.launch({ timeout: 20000 }).catch(() => {
-		throw Error("Chromium unavailable. Run unbreak browser install");
-	});
+	const browser =
+		visit.session?.browser ??
+		(await chromium.launch({ timeout: 20000 }).catch(() => {
+			throw Error("Chromium unavailable. Run unbreak browser install");
+		}));
+	if (visit.session) visit.session.browser = browser;
 	const cancel = () => {
 		void browser.close().catch(() => {});
 	};
@@ -634,7 +641,7 @@ export async function capture(
 		return out;
 	} finally {
 		visit.signal?.removeEventListener("abort", cancel);
-		await browser.close();
+		if (!visit.session) await browser.close();
 	}
 }
 async function inventory(

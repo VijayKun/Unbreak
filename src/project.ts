@@ -1,20 +1,20 @@
-import { validateBindings, type Binding } from "./tests/schema.js";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { delimiter, resolve, isAbsolute, dirname } from "node:path";
 import {
 	closeSync,
-	openSync,
-	readSync,
 	constants,
-	fstatSync,
 	existsSync,
+	fstatSync,
 	lstatSync,
+	openSync,
 	readdirSync,
 	readFileSync,
+	readSync,
 } from "node:fs";
+import { delimiter, dirname, isAbsolute, resolve } from "node:path";
 import spawn from "cross-spawn";
 import picomatch from "picomatch";
+import { type Binding, validateBindings } from "./tests/schema.js";
 
 // Windows subprocess lookup can otherwise prefer executables inside the scanned project.
 function executable(name: string) {
@@ -169,13 +169,17 @@ export function identity(s: import("node:fs").BigIntStats) {
 		s.mtimeNs,
 	].join("/");
 }
-export function hashFile(path: string, buffer: Buffer, expected?: string) {
-	const fd = openSync(
-		path,
-		constants.O_RDONLY |
-			(constants.O_NOFOLLOW ?? 0) |
-			(constants.O_NONBLOCK ?? 0),
-	);
+export const readFlags =
+	constants.O_RDONLY |
+	(constants.O_NOFOLLOW ?? 0) |
+	(constants.O_NONBLOCK ?? 0);
+export function hashFile(
+	path: string,
+	buffer: Buffer,
+	expected?: string,
+	opened?: number,
+) {
+	const fd = opened ?? openSync(path, readFlags);
 	try {
 		const before = fstatSync(fd, { bigint: true });
 		if (!before.isFile() || before.size > BigInt(Number.MAX_SAFE_INTEGER))

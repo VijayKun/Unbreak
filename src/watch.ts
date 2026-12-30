@@ -1,12 +1,14 @@
-import { watch, readdirSync, lstatSync, type FSWatcher } from "node:fs";
-import { guardedJSON } from "./tests/collect.js";
-import { skip } from "./project.js";
-import { digest } from "./tests/schema.js";
+import { label } from "./profiles.js";
+import { type FSWatcher, lstatSync, readdirSync, watch } from "node:fs";
 import { Worker } from "node:worker_threads";
 import type { Request, Response } from "./inventory.js";
+import { skip } from "./project.js";
 import type { Report } from "./report.js";
+import { guardedJSON } from "./tests/collect.js";
+import { digest } from "./tests/schema.js";
 
 export type Session = {
+	incremental?: boolean;
 	signal: AbortSignal;
 	guard: () => void;
 	authorized: boolean;
@@ -176,6 +178,7 @@ export async function monitor(
 			lost(dir);
 		}
 	}
+	let incremental = false;
 	async function scan(idle = false) {
 		validate();
 		const request: Request = {
@@ -213,6 +216,7 @@ export async function monitor(
 			);
 		}
 		if (idle && !result.full) sweep = deadline + 15000;
+		incremental = !result.full;
 		return result.inventory;
 	}
 	// Include ignored root configuration without reading sensitive file contents.
@@ -335,6 +339,7 @@ export async function monitor(
 					signal: job.signal,
 					authorized: !paused,
 					inventory: latest,
+					incremental,
 				});
 				guard();
 				job.signal.throwIfAborted();
@@ -400,6 +405,7 @@ export async function monitor(
 					incomplete,
 					"resolved tests",
 					r.coverage?.resolved ?? 0,
+					label(r),
 					"• monitoring",
 				);
 				for (const f of r.findings)
